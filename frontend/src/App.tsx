@@ -167,27 +167,79 @@ export default function App() {
   const recent = series?.observations.slice(0, 6) ?? []
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div>
-          <p className="eyebrow"></p>
-          <h1>Calculadora de tasas</h1>
-          <p className="subtitle">
-            Consulta indicadores reales, calcula tus propias tasas y compáralas con la fuente oficial.
-          </p>
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <img src="/family-icon.svg" alt="" />
+          <div>
+            <strong>Salud · INEGI</strong>
+            <span>Materno infantil</span>
+          </div>
         </div>
-        <div className="topbar-meta">
-          <span className="pill">{health?.rates ?? '—'} tasas</span>
-          <span className="pill">{health?.indicators ?? '—'} indicadores</span>
-          {health?.inegi_snapshot_generated_at && (
-            <span className="muted small">
-              Datos al {new Date(health.inegi_snapshot_generated_at).toLocaleDateString('es-MX')}
-            </span>
-          )}
-        </div>
-      </header>
 
-      <main className="layout">
+        <nav className="side-nav">
+          <a className="active" href="#calculadora">Calculadora</a>
+          <a href="#resultados">Resultados</a>
+          <a href="#fuentes">Fuentes</a>
+        </nav>
+
+        <div className="side-card">
+          <img src="/family-icon.svg" alt="Familia" />
+          <p>Datos públicos para entender la salud materna e infantil en México.</p>
+        </div>
+
+        <p className="side-foot">Información del INEGI</p>
+      </aside>
+
+      <div className="content">
+        <section className="hero">
+          <div className="hero-copy">
+            <p className="eyebrow">Panel de indicadores</p>
+            <h1>Tasas de salud materno infantil</h1>
+            <p className="subtitle">
+              Consulta series reales del INEGI, calcula tus propias tasas y compáralas con la
+              referencia oficial.
+            </p>
+            <div className="hero-actions">
+              <a className="primary" href="#calculadora">Abrir calculadora</a>
+              <a className="ghost" href="#fuentes">Ver fuentes</a>
+            </div>
+          </div>
+          <img
+            className="hero-art"
+            src="/maternal-infant-hero.svg"
+            alt="Ilustración de una madre con su bebé y un gráfico de indicadores"
+          />
+        </section>
+
+        <section className="kpis">
+          <article className="kpi">
+            <span className="kpi-label">Tasas disponibles</span>
+            <span className="kpi-value">{health?.rates ?? '—'}</span>
+            <span className="kpi-note">Listas para calcular</span>
+          </article>
+          <article className="kpi">
+            <span className="kpi-label">Series del INEGI</span>
+            <span className="kpi-value">{health?.indicators ?? '—'}</span>
+            <span className="kpi-note">Banco de Indicadores</span>
+          </article>
+          <article className="kpi">
+            <span className="kpi-label">Entidades</span>
+            <span className="kpi-value">{entities.length || '—'}</span>
+            <span className="kpi-note">Nacional y estatal</span>
+          </article>
+          <article className="kpi">
+            <span className="kpi-label">Estado de datos</span>
+            <span className="kpi-value">{series?.source === 'inegi_api' ? 'En vivo' : 'Local'}</span>
+            <span className="kpi-note">
+              {health?.inegi_snapshot_generated_at
+                ? new Date(health.inegi_snapshot_generated_at).toLocaleDateString('es-MX')
+                : 'Instantánea incluida'}
+            </span>
+          </article>
+        </section>
+
+        <main className="layout" id="calculadora">
         <section className="card controls">
           <h2>Configura el cálculo</h2>
 
@@ -312,7 +364,7 @@ export default function App() {
           </div>
         </section>
 
-        <section className="results">
+        <section className="results" id="resultados">
           {result && rate ? (
             <ResultCard result={result} rate={rate} />
           ) : (
@@ -355,7 +407,7 @@ export default function App() {
       </main>
 
       {rate && (
-        <section className="card info">
+        <section className="card info" id="fuentes">
           <h2>Acerca de esta tasa</h2>
           <p>{rate.description}</p>
           <p>
@@ -381,6 +433,7 @@ export default function App() {
           de subregistro.
         </p>
       </footer>
+      </div>
     </div>
   )
 }
