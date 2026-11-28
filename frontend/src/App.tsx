@@ -201,7 +201,7 @@ export default function App() {
               referencia oficial.
             </p>
             <div className="hero-actions">
-              <a className="primary" href="#calculadora">Abrir calculadora</a>
+              <a className="primary" href="#calculadora">Calculadora</a>
               <a className="ghost" href="#fuentes">Ver fuentes</a>
             </div>
           </div>
