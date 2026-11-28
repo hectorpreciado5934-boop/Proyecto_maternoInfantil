@@ -358,6 +358,10 @@ input:focus {
   background: linear-gradient(135deg, #0e0616, #ab095d);
   color: #F0EAF6;
 }
+.primary:hover{
+  background-color: white;
+
+}
 
 .secondary {
   background: #2A1D3A;
