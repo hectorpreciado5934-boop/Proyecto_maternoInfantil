@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none">
   <defs>
     <linearGradient id="bg" x1="40" y1="20" x2="600" y2="400" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#143D4F"/>
-      <stop offset="1" stop-color="#0B2433"/>
+      <stop stop-color="#1E1B31"/>
+      <stop offset="1" stop-color="#0B070C"/>
     </linearGradient>
     <linearGradient id="skin" x1="250" y1="120" x2="390" y2="330" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#F6C9A8"/>
-      <stop offset="1" stop-color="#E9A27C"/>
+      <stop stop-color="#C6A9BC"/>
+      <stop offset="1" stop-color="#7C6892"/>
     </linearGradient>
     <linearGradient id="cloth" x1="240" y1="220" x2="410" y2="400" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#2DD4BF"/>
-      <stop offset="1" stop-color="#0E7490"/>
+      <stop stop-color="#7C6892"/>
+      <stop offset="1" stop-color="#4D1431"/>
     </linearGradient>
     <linearGradient id="baby" x1="380" y1="200" x2="500" y2="320" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFE3D2"/>
-      <stop offset="1" stop-color="#F7B58E"/>
+      <stop stop-color="#EDE4F4"/>
+      <stop offset="1" stop-color="#C6B6D6"/>
     </linearGradient>
     <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
       <feGaussianBlur stdDeviation="18"/>
@@ -22,33 +22,33 @@
   </defs>
 
   <rect width="640" height="420" rx="36" fill="url(#bg)"/>
-  <circle cx="520" cy="90" r="86" fill="#2DD4BF" opacity="0.12" filter="url(#glow)"/>
-  <circle cx="110" cy="330" r="78" fill="#FB7185" opacity="0.10" filter="url(#glow)"/>
+  <circle cx="520" cy="90" r="86" fill="#7C6892" opacity="0.18" filter="url(#glow)"/>
+  <circle cx="110" cy="330" r="78" fill="#4D1431" opacity="0.28" filter="url(#glow)"/>
 
-  <path d="M42 330C120 300 174 340 246 312C318 284 360 316 430 286C500 256 560 276 606 246" stroke="#2DD4BF" stroke-opacity="0.35" stroke-width="2"/>
-  <path d="M42 360C126 332 180 368 252 342C324 316 366 350 438 320C508 292 564 310 606 282" stroke="#FB7185" stroke-opacity="0.22" stroke-width="2"/>
+  <path d="M42 330C120 300 174 340 246 312C318 284 360 316 430 286C500 256 560 276 606 246" stroke="#7C6892" stroke-opacity="0.48" stroke-width="2"/>
+  <path d="M42 360C126 332 180 368 252 342C324 316 366 350 438 320C508 292 564 310 606 282" stroke="#D98CB3" stroke-opacity="0.30" stroke-width="2"/>
 
-  <rect x="70" y="56" width="158" height="84" rx="18" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.10"/>
-  <path d="M94 116L120 92L142 106L174 76L202 92" stroke="#5EEAD4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="174" cy="76" r="5" fill="#5EEAD4"/>
-  <circle cx="202" cy="92" r="5" fill="#FB7185"/>
+  <rect x="70" y="56" width="158" height="84" rx="18" fill="#FFFFFF" fill-opacity="0.05" stroke="#C6B6D6" stroke-opacity="0.16"/>
+  <path d="M94 116L120 92L142 106L174 76L202 92" stroke="#C6B6D6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="174" cy="76" r="5" fill="#C6B6D6"/>
+  <circle cx="202" cy="92" r="5" fill="#D98CB3"/>
 
   <path d="M252 372C250 300 260 250 292 224C318 202 350 200 374 224C398 248 408 300 406 372H252Z" fill="url(#cloth)"/>
   <path d="M292 224C286 196 298 166 326 160C354 154 378 174 376 204C374 226 360 240 338 242C316 244 298 240 292 224Z" fill="url(#skin)"/>
-  <path d="M286 186C286 154 310 136 338 138C370 140 388 162 384 194C378 178 362 168 342 168C320 168 300 176 286 186Z" fill="#17324D"/>
+  <path d="M286 186C286 154 310 136 338 138C370 140 388 162 384 194C378 178 362 168 342 168C320 168 300 176 286 186Z" fill="#151122"/>
   <path d="M374 250C408 244 442 252 464 274C476 286 476 306 462 314C448 322 430 316 422 302C410 282 390 274 370 276L374 250Z" fill="url(#skin)"/>
 
   <circle cx="432" cy="246" r="34" fill="url(#baby)"/>
-  <path d="M406 270C414 256 448 254 458 270C470 290 464 320 444 328C424 336 402 322 398 302C396 290 400 278 406 270Z" fill="#F8FAFC"/>
-  <path d="M408 246C412 226 428 216 444 220C460 224 468 238 464 254C452 244 432 240 408 246Z" fill="#E9A27C"/>
-  <circle cx="426" cy="250" r="2.6" fill="#17324D"/>
-  <circle cx="448" cy="250" r="2.6" fill="#17324D"/>
-  <path d="M430 264C436 269 444 269 450 264" stroke="#B45369" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M406 270C414 256 448 254 458 270C470 290 464 320 444 328C424 336 402 322 398 302C396 290 400 278 406 270Z" fill="#F0EAF6"/>
+  <path d="M408 246C412 226 428 216 444 220C460 224 468 238 464 254C452 244 432 240 408 246Z" fill="#7C6892"/>
+  <circle cx="426" cy="250" r="2.6" fill="#151122"/>
+  <circle cx="448" cy="250" r="2.6" fill="#151122"/>
+  <path d="M430 264C436 269 444 269 450 264" stroke="#A24E76" stroke-width="2.5" stroke-linecap="round"/>
 
-  <path d="M330 314C344 300 366 300 380 314C392 326 386 344 370 352L358 362L346 352C330 344 318 326 330 314Z" fill="#FB7185"/>
-  <path d="M330 314C344 300 366 300 380 314" stroke="#FDA4AF" stroke-width="3" stroke-linecap="round"/>
+  <path d="M330 314C344 300 366 300 380 314C392 326 386 344 370 352L358 362L346 352C330 344 318 326 330 314Z" fill="#D98CB3"/>
+  <path d="M330 314C344 300 366 300 380 314" stroke="#F0C2D8" stroke-width="3" stroke-linecap="round"/>
 
-  <rect x="470" y="300" width="104" height="62" rx="14" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.10"/>
-  <path d="M490 344C500 330 510 336 520 322C530 308 542 314 554 300" stroke="#5EEAD4" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="554" cy="300" r="4" fill="#5EEAD4"/>
+  <rect x="470" y="300" width="104" height="62" rx="14" fill="#FFFFFF" fill-opacity="0.05" stroke="#C6B6D6" stroke-opacity="0.16"/>
+  <path d="M490 344C500 330 510 336 520 322C530 308 542 314 554 300" stroke="#C6B6D6" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="554" cy="300" r="4" fill="#D98CB3"/>
 </svg>
