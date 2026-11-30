@@ -32,6 +32,8 @@ const CALCULATOR_RATE_IDS = [
 
 const VALID_SECTIONS: SectionId[] = ['inicio', 'calculadora', 'causas', 'normativa']
 
+const RECENT_YEARS = ['2023', '2024', '2025']
+
 function sectionFromHash(hash: string): SectionId {
   const value = hash.replace('#', '')
   if (VALID_SECTIONS.includes(value as SectionId)) return value as SectionId
@@ -109,6 +111,16 @@ export default function App() {
     const keys = rate.inputs
       .map((item) => item.indicator_key)
       .filter((key): key is string => Boolean(key))
+    if (mode === 'counts') {
+      // En "Mis conteos" la serie de referencia puede cortar en 2022 (p. ej. RMM por
+      // BIRMM), así que el selector se basa en el denominador oficial (nacidos vivos).
+      const denominatorKey = rate.denominator?.indicator_key ?? null
+      const denominatorYears = denominatorKey ? inputYears[rate.denominator?.key ?? ''] : undefined
+      const sourceYears =
+        denominatorYears ?? (series?.observations ?? []).map((item) => item.year)
+      if (sourceYears.length === 0) return []
+      return [...new Set(sourceYears)].sort((a, b) => b.localeCompare(a))
+    }
     const lists = keys
       .map((key) => inputYears[key])
       .filter((list): list is string[] => Boolean(list))
@@ -122,7 +134,7 @@ export default function App() {
     }
     const values = common.size > 0 ? [...common] : lists[0]
     return [...new Set(values)].sort((a, b) => b.localeCompare(a))
-  }, [rate, inputYears, series])
+  }, [rate, mode, inputYears, series])
   const infoTopics = topicsForSection(activeSection === 'normativa' ? 'normativa' : 'causas')
 
   useEffect(() => {
@@ -205,7 +217,7 @@ export default function App() {
   }, [entity])
 
   useEffect(() => {
-    if (mode !== 'inegi' || !rate) {
+    if (!rate) {
       setPreview({})
       setInputYears({})
       return
@@ -240,6 +252,20 @@ export default function App() {
         setInputYears({})
       })
   }, [rate, mode, entity, year])
+
+  // En "Mis conteos" con años recientes (2023-2025) se precarga el denominador oficial
+  // (nacidos vivos o población total) del INEGI para dejar el numerador listo.
+  const denominatorKey = rate?.denominator && rate.denominator.indicator_key ? rate.denominator.key : null
+  useEffect(() => {
+    if (mode !== 'counts' || !rate || !year) return
+    const entry = denominatorKey ? preview[denominatorKey] : undefined
+    if (!entry) return
+    const targetYear = year || entry.year
+    if (year && !RECENT_YEARS.includes(year)) return
+    if (entry.year !== targetYear) return
+    if (denominator.trim() !== '') return
+    setDenominator(entry.value % 1 === 0 ? String(entry.value) : entry.value.toFixed(0))
+  }, [mode, rate, year, preview, denominator, denominatorKey, entity])
 
   async function calculate(forceInegi = false) {
     if (!rate) return
@@ -424,6 +450,14 @@ export default function App() {
                     </p>
                   )}
 
+                  {rate?.id === 'mortalidad_materna' && (
+                    <p className="muted small">
+                      La serie histórica consolidada en la API del INEGI llega hasta 2022 debido al
+                      proceso oficial de Búsqueda Intencionada y Reclasificación de Muertes Maternas
+                      (BIRMM); los registros de nacidos vivos sí tienen datos posteriores.
+                    </p>
+                  )}
+
                   {rate && (rate.inputs.length > 0 || rate.reference_key) && (
                     <div className="mode-switch" role="group" aria-label="Modo de entrada">
                       {(rate.inputs.some((item) => item.indicator_key) || rate.reference_key) && (
@@ -570,7 +604,12 @@ export default function App() {
                     </section>
                   )}
                   {result && rate ? (
-                    <ResultCard result={result} rate={rate} />
+                    <ResultCard
+                      key={`${result.rate_id}|${result.year}|${result.computed}`}
+                      result={result}
+                      rate={rate}
+                      preliminary={mode === 'counts' && (!result.year || RECENT_YEARS.includes(result.year))}
+                    />
                   ) : error ? null : (
                     <section className="card empty">
                       <p className="eyebrow">Resultados</p>

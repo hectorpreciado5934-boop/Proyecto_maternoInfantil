@@ -18,6 +18,8 @@ export interface Rate {
   unit: string
   formula: string
   inputs: InputSpec[]
+  numerator?: InputSpec | null
+  denominator?: InputSpec | null
   reference_key: string | null
   chart_key: string | null
   notes: string

@@ -3,6 +3,7 @@ import type { CalculationResult, Rate } from '../api'
 interface Props {
   result: CalculationResult
   rate: Rate
+  preliminary?: boolean
 }
 
 const format = (value: number) =>
@@ -14,6 +15,8 @@ const relationLabel: Record<string, string> = {
   equal: 'Igual al dato INEGI',
 }
 
+const PRELIMINARY_LABEL = 'Cálculo preliminar / personalizado'
+
 function inputLabel(rate: Rate, key: string): string {
   const direct = rate.inputs.find((item) => item.key === key)
   if (direct) return direct.label
@@ -22,7 +25,7 @@ function inputLabel(rate: Rate, key: string): string {
   return key
 }
 
-export default function ResultCard({ result, rate }: Props) {
+export default function ResultCard({ result, rate, preliminary }: Props) {
   const relation = result.comparison.relation ?? 'pending'
   const hasInputs = Object.keys(result.inputs).length > 0
   const usesManual = rate.inputs.some((input) => !input.indicator_key)
@@ -31,7 +34,9 @@ export default function ResultCard({ result, rate }: Props) {
       ? usesManual
         ? 'INEGI + captura manual'
         : 'INEGI'
-      : 'captura manual'
+      : preliminary
+        ? PRELIMINARY_LABEL
+        : 'captura manual'
 
   return (
     <section className="card result-card" aria-live="polite">

@@ -90,6 +90,11 @@ function HeartIcon() {
 }
 
 export default function SideNav({ active, onNavigate }: Props) {
+  const activeIndex = Math.max(
+    0,
+    SIDE_ITEMS.findIndex((item) => item.key === active),
+  )
+
   return (
     <aside className="sidebar" aria-label="Navegación principal">
       <button
@@ -109,23 +114,26 @@ export default function SideNav({ active, onNavigate }: Props) {
 
       <nav className="side-nav" aria-label="Secciones">
         <p className="side-nav-label">Menú</p>
-        {SIDE_ITEMS.map((item) => {
-          const isActive = active === item.key
-          return (
-            <button
-              key={item.key}
-              type="button"
-              className={`side-link ${isActive ? 'active' : ''}`}
-              onClick={() => onNavigate(item.key)}
-              aria-current={isActive ? 'page' : undefined}
-            >
-              <span className="side-link-icon">
-                <Icon icon={item.icon} />
-              </span>
-              <span>{item.label}</span>
-            </button>
-          )
-        })}
+        <div className="side-links">
+          <span className="side-pill" style={{ top: `${activeIndex * 44}px` }} aria-hidden="true" />
+          {SIDE_ITEMS.map((item) => {
+            const isActive = active === item.key
+            return (
+              <button
+                key={item.key}
+                type="button"
+                className={`side-link ${isActive ? 'active' : ''}`}
+                onClick={() => onNavigate(item.key)}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                <span className="side-link-icon">
+                  <Icon icon={item.icon} />
+                </span>
+                <span>{item.label}</span>
+              </button>
+            )
+          })}
+        </div>
       </nav>
 
       <div className="side-footer">
