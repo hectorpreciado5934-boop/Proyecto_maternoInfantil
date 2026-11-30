@@ -67,8 +67,10 @@ class Settings:
 def load_settings() -> Settings:
     raw_origins = os.getenv("CORS_ORIGINS", "*")
     origins = tuple(origin.strip() for origin in raw_origins.split(",") if origin.strip())
+    raw_token = os.getenv("INEGI_TOKEN", PLACEHOLDER_TOKEN)
     return Settings(
-        inegi_token=os.getenv("INEGI_TOKEN", PLACEHOLDER_TOKEN),
+        # Equivalente a process.env.INEGI_TOKEN?.trim(): sin espacios ni saltos de línea.
+        inegi_token=raw_token.strip() or PLACEHOLDER_TOKEN,
         cache_ttl_seconds=int(os.getenv("INEGI_CACHE_TTL_SECONDS", "43200")),
         snapshot_path=Path(
             os.getenv(

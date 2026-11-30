@@ -955,6 +955,9 @@ select option {
 }
 
 .source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.68rem;
   color: var(--ink-soft);
   background: rgba(30, 30, 30, 0.06);
@@ -965,9 +968,27 @@ select option {
 }
 
 .source.live {
-  background: rgba(30, 30, 30, 0.09);
-  color: var(--ink);
-  border-color: rgba(30, 30, 30, 0.18);
+  background: rgba(47, 143, 91, 0.12);
+  color: #2f6b4f;
+  border-color: rgba(47, 143, 91, 0.32);
+  font-weight: 700;
+}
+
+.source.live::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #2f8f5b;
+  box-shadow: 0 0 0 3px rgba(47, 143, 91, 0.16);
+  flex: 0 0 auto;
+}
+
+.source.warn {
+  background: rgba(158, 91, 67, 0.12);
+  color: #8c3a24;
+  border-color: rgba(158, 91, 67, 0.35);
+  font-weight: 700;
 }
 
 .chart svg {

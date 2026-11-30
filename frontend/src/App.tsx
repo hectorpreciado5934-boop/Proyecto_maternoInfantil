@@ -64,6 +64,7 @@ export default function App() {
   const [result, setResult] = useState<CalculationResult | null>(null)
   const [error, setError] = useState('')
   const [seriesError, setSeriesError] = useState('')
+  const [liveStatus, setLiveStatus] = useState<'checking' | 'live' | 'fallback'>('checking')
   const [busy, setBusy] = useState(false)
 
   // Único estado de navegación: solo se renderiza la sección activa.
@@ -171,6 +172,7 @@ export default function App() {
     setPreview({})
     setInputYears({})
     setSeriesError('')
+    setLiveStatus('checking')
     setMode(rate && (rate.inputs.length > 0 || rate.reference_key) ? 'inegi' : 'value')
   }, [rateId, rate])
 
@@ -179,13 +181,16 @@ export default function App() {
       if (!chartKey) {
         setSeries(null)
         setSeriesError('Esta tasa no tiene una serie histórica asociada en el INEGI.')
+        setLiveStatus('fallback')
         return
       }
       if (!refresh) setSeries(null)
       setSeriesError('')
+      setLiveStatus('checking')
       try {
         const next = await api.series(chartKey, entity, refresh)
         setSeries(next)
+        setLiveStatus(next.source === 'inegi_api' && !next.notice ? 'live' : 'fallback')
         if (next.observations.length === 0) {
           setSeriesError('El INEGI no devolvió observaciones para esta serie.')
         }
@@ -194,6 +199,7 @@ export default function App() {
         console.error('No se pudo cargar la serie del INEGI', { key: chartKey, entity, reason })
         setSeries(null)
         setSeriesError(message)
+        setLiveStatus('fallback')
       }
     },
     [chartKey, entity],
@@ -604,13 +610,18 @@ export default function App() {
                           {entityName ? ` · ${entityName}` : ''}
                         </p>
                       </div>
-                      {series && (
-                        <span className={`source ${series.source === 'inegi_api' ? 'live' : ''}`}>
-                          {series.source === 'inegi_api'
-                            ? 'Consulta en vivo'
-                            : 'Instantánea local (respaldo)'}
-                        </span>
-                      )}
+                      <span
+                        className={`source ${
+                          liveStatus === 'live' ? 'live' : liveStatus === 'fallback' ? 'warn' : ''
+                        }`}
+                        role="status"
+                      >
+                        {liveStatus === 'live'
+                          ? 'Conectado en vivo • API INEGI'
+                          : liveStatus === 'fallback'
+                            ? 'Sin conexión en vivo • respaldo local'
+                            : 'Conectando con el INEGI…'}
+                      </span>
                     </div>
                     {seriesError && (
                       <p className="error">No se pudo cargar la serie: {seriesError}</p>
