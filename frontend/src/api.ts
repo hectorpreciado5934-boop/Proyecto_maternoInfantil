@@ -71,6 +71,7 @@ export interface CalculationResult {
 export interface Health {
   status: string
   inegi_snapshot_generated_at: string | null
+  inegi_token_configured: boolean
   indicators: number
   rates: number
 }

@@ -9,6 +9,46 @@ from pathlib import Path
 
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+PLACEHOLDER_TOKEN = "TOKEN"
+
+
+def _load_env_file(path: Path) -> None:
+    """Lee un archivo .env sencillo sin sobrescribir variables ya definidas."""
+    if not path.is_file():
+        return
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export ") :].strip()
+        key, separator, value = line.partition("=")
+        if not separator:
+            continue
+        key = key.strip()
+        if not key:
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+            value = value[1:-1]
+        os.environ.setdefault(key, value)
+
+
+def _load_env_files() -> None:
+    """Carga backend/.env y la raíz del proyecto; el entorno siempre tiene prioridad."""
+    candidates: list[Path] = []
+    override = os.getenv("ENV_FILE")
+    if override:
+        candidates.append(Path(override).expanduser())
+    candidates.extend((BACKEND_DIR / ".env", BACKEND_DIR.parent / ".env"))
+    for path in candidates:
+        _load_env_file(path)
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -18,12 +58,17 @@ class Settings:
     cors_origins: tuple[str, ...]
     request_timeout: float
 
+    @property
+    def inegi_token_configured(self) -> bool:
+        token = self.inegi_token.strip()
+        return bool(token) and token.upper() != PLACEHOLDER_TOKEN
+
 
 def load_settings() -> Settings:
     raw_origins = os.getenv("CORS_ORIGINS", "*")
     origins = tuple(origin.strip() for origin in raw_origins.split(",") if origin.strip())
     return Settings(
-        inegi_token=os.getenv("INEGI_TOKEN", "TOKEN"),
+        inegi_token=os.getenv("INEGI_TOKEN", PLACEHOLDER_TOKEN),
         cache_ttl_seconds=int(os.getenv("INEGI_CACHE_TTL_SECONDS", "43200")),
         snapshot_path=Path(
             os.getenv(
@@ -36,4 +81,5 @@ def load_settings() -> Settings:
     )
 
 
+_load_env_files()
 settings = load_settings()

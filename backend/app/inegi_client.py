@@ -12,13 +12,13 @@ import httpx
 from app.config import settings
 from app.inegi_catalog import (
     API_BASE_URL,
-    ENTITY_BY_CODE,
     INDICATORS,
     LIFE_EXPECTANCY_KEY,
     LIFE_EXPECTANCY_PXQ,
     MATERNAL_DEATHS_KEY,
     MATERNAL_MORTALITY_KEY,
     TABULADO_BASE_URL,
+    tabulado_entity_name,
 )
 from app.schemas import Observation, SeriesOut
 
@@ -211,8 +211,11 @@ class INEGIClient:
             item["label"] for item in table["stub"] if item["code"] == "Entidad federativa"
         ][0]
         total_index = sexes.index("Total") if "Total" in sexes else 0
-        entity_name = ENTITY_BY_CODE[entity].name
-        row_index = entities.index(entity_name)
+        entity_name = tabulado_entity_name(entity)
+        try:
+            row_index = entities.index(entity_name)
+        except ValueError as exc:
+            raise INEGIError(f"El tabulado no incluye la entidad {entity}") from exc
         col_count = table["colCount"]
 
         observations: list[Observation] = []

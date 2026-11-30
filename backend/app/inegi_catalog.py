@@ -52,6 +52,14 @@ ENTITIES: tuple[Entity, ...] = (
 
 ENTITY_BY_CODE = {entity.code: entity for entity in ENTITIES}
 
+# El tabulado de esperanza de vida nombra al país "Estados Unidos Mexicanos".
+TABULADO_ENTITY_NAMES = {NATIONAL_CODE: "Estados Unidos Mexicanos"}
+
+
+def tabulado_entity_name(code: str) -> str:
+    """Traduce el código de entidad al nombre usado en los tabulados del INEGI."""
+    return TABULADO_ENTITY_NAMES.get(code, ENTITY_BY_CODE[code].name)
+
 
 @dataclass(frozen=True)
 class Indicator:
@@ -299,7 +307,8 @@ RATES: tuple[RateDefinition, ...] = (
         reference_key="tfr",
         notes=(
             "La tasa global de fecundidad (TFR) publicada por el INEGI es el promedio de hijos "
-            "por mujer y equivale al número de nacidos vivos por cada 1 000 mujeres de 15 a 49 años."
+            "por mujer y equivale al número de nacidos vivos por cada 1 000 mujeres de 15 a 49 "
+            "años."
         ),
         sources=(SOURCE_LINKS["banco_indicadores"],),
     ),
@@ -334,7 +343,8 @@ RATES: tuple[RateDefinition, ...] = (
         id="mortalidad_niñez",
         name="Tasa de mortalidad en la niñez (< 5 años)",
         description=(
-            "Muertes de personas menores de 5 años por cada 1 000 nacidos vivos en el año de referencia."
+            "Muertes de personas menores de 5 años por cada 1 000 nacidos vivos en el año de "
+            "referencia."
         ),
         magnitude=1000,
         unit="por cada 1 000 nacidos vivos",

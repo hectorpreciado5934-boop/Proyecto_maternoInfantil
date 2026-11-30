@@ -12,9 +12,11 @@ from app.calculators import (
     interpret,
     observation_for_year,
 )
+from app.config import settings
 from app.inegi_catalog import (
     ALL_SERIES_KEYS,
     ENTITIES,
+    ENTITY_BY_CODE,
     INDICATORS,
     LIFE_EXPECTANCY_KEY,
     MATERNAL_DEATHS_KEY,
@@ -41,6 +43,7 @@ def health() -> dict[str, object]:
     return {
         "status": "ok",
         "inegi_snapshot_generated_at": client.snapshot_generated_at,
+        "inegi_token_configured": settings.inegi_token_configured,
         "indicators": len(ALL_SERIES_KEYS),
         "rates": len(RATES),
     }
@@ -91,6 +94,8 @@ def _valid_series_key(key: str) -> bool:
 def _get_series(key: str, entity: str, refresh: bool = False) -> SeriesOut:
     if not _valid_series_key(key):
         raise HTTPException(status_code=404, detail="Serie no encontrada")
+    if entity not in ENTITY_BY_CODE:
+        raise HTTPException(status_code=400, detail="Entidad no válida")
     try:
         return client.get_series(key, entity, refresh=refresh)
     except INEGIError as exc:
@@ -155,6 +160,8 @@ def _value_in_year(series: SeriesOut, year: str) -> Observation:
 
 @router.post("/calculate", response_model=CalculateResult)
 def calculate(request: CalculateRequest) -> CalculateResult:
+    if request.entity not in ENTITY_BY_CODE:
+        raise HTTPException(status_code=400, detail="Entidad no válida")
     rate = RATE_BY_ID[request.rate_id]
     inputs: dict[str, float] = {}
     input_source: str = "user"

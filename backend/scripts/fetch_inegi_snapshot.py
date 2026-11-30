@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -14,6 +13,7 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.config import settings  # noqa: E402
 from app.inegi_catalog import (  # noqa: E402
     API_BASE_URL,
     ENTITIES,
@@ -26,9 +26,9 @@ from app.inegi_catalog import (  # noqa: E402
 )
 
 OUTPUT = Path(__file__).resolve().parents[1] / "app" / "data" / "inegi_snapshot.json"
-TOKEN = os.getenv("INEGI_TOKEN", "TOKEN")
+TOKEN = settings.inegi_token
 HEADERS = {"Accept": "application/json", "User-Agent": "tasas-inegi/1.0"}
-TIMEOUT = 30.0
+TIMEOUT = settings.request_timeout
 
 
 def fetch_series(client: httpx.Client, indicator_id: str, geo: str) -> list[dict[str, object]]:
