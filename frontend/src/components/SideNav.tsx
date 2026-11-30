@@ -115,7 +115,7 @@ export default function SideNav({ active, onNavigate }: Props) {
       <nav className="side-nav" aria-label="Secciones">
         <p className="side-nav-label">Menú</p>
         <div className="side-links">
-          <span className="side-pill" style={{ top: `${activeIndex * 44}px` }} aria-hidden="true" />
+          <span className="side-pill" style={{ top: `${activeIndex * 40}px` }} aria-hidden="true" />
           {SIDE_ITEMS.map((item) => {
             const isActive = active === item.key
             return (
