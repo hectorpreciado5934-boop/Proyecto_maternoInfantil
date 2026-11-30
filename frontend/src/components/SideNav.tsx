@@ -9,10 +9,10 @@ export interface SideItem {
 }
 
 export const SIDE_ITEMS: SideItem[] = [
-  { key: 'inicio', label: 'Inicio / Vista General', icon: 'home' },
-  { key: 'calculadora', label: 'Calculadora de Tasas', icon: 'calculator' },
-  { key: 'causas', label: 'Causas Comunes y Determinantes', icon: 'causes' },
-  { key: 'normativa', label: 'Normativa y Conceptos Clave', icon: 'norm' },
+  { key: 'inicio', label: 'Inicio', icon: 'home' },
+  { key: 'calculadora', label: 'Calculadora', icon: 'calculator' },
+  { key: 'causas', label: 'Causas', icon: 'causes' },
+  { key: 'normativa', label: 'Normativa', icon: 'norm' },
 ]
 
 interface Props {
@@ -21,12 +21,18 @@ interface Props {
 }
 
 function Icon({ icon }: { icon: SideIcon }) {
-  const common = { width: 21, height: 21, viewBox: '0 0 24 24', fill: 'none' as const, 'aria-hidden': true }
+  const common = {
+    width: 20,
+    height: 20,
+    viewBox: '0 0 24 24',
+    fill: 'none' as const,
+    'aria-hidden': true,
+  }
   if (icon === 'home') {
     return (
       <svg {...common}>
         <path
-          d="M3.5 10.5a2 2 0 0 1 2-2h3.2l1.6-2.4a1 1 0 0 1 1.6 0l1.8 2.4H18a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"
+          d="M4 10.6 12 4l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6h-3.9v-5.2H9.5v5.2H5.6A1.6 1.6 0 0 1 4 19z"
           stroke="currentColor"
           strokeWidth="1.8"
           strokeLinejoin="round"
@@ -46,16 +52,39 @@ function Icon({ icon }: { icon: SideIcon }) {
   if (icon === 'causes') {
     return (
       <svg {...common}>
-        <path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-        <circle cx="12" cy="14" r="3.5" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M8 20h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M4 19.5V4.5M4 19.5h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        <path
+          d="m7.5 15.5 3.2-4.2 3 2 3.8-5.6"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     )
   }
   return (
     <svg {...common}>
-      <rect x="5" y="3" width="14" height="18" rx="3" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M8.5 8h7M8.5 12h7M8.5 16h4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path
+        d="M7 3.5h7.4L19 8.1v11a1.4 1.4 0 0 1-1.4 1.4H7a1.4 1.4 0 0 1-1.4-1.4v-14A1.4 1.4 0 0 1 7 3.5Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M14 3.8V8h4.2M9 12h6M9 15.5h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function HeartIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 20.5c-5-3.7-8.5-7-8.5-10.5a4.5 4.5 0 0 1 8.5-2.2 4.5 4.5 0 0 1 8.5 2.2c0 3.5-3.5 6.8-8.5 10.5Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }
@@ -63,25 +92,55 @@ function Icon({ icon }: { icon: SideIcon }) {
 export default function SideNav({ active, onNavigate }: Props) {
   return (
     <aside className="sidebar" aria-label="Navegación principal">
-      <div className="side-scroll">
+      <button
+        type="button"
+        className="side-brand"
+        onClick={() => onNavigate('inicio')}
+        aria-label="Ir al inicio"
+      >
+        <span className="side-brand-mark" aria-hidden="true">
+          <HeartIcon />
+        </span>
+        <span className="side-brand-copy">
+          <strong>Salud Materno Infantil</strong>
+          <small>Indicadores INEGI • OMS</small>
+        </span>
+      </button>
+
+      <nav className="side-nav" aria-label="Secciones">
+        <p className="side-nav-label">Menú</p>
         {SIDE_ITEMS.map((item) => {
           const isActive = active === item.key
           return (
             <button
               key={item.key}
               type="button"
-              className={`side-item ${isActive ? 'active' : ''}`}
+              className={`side-link ${isActive ? 'active' : ''}`}
               onClick={() => onNavigate(item.key)}
-              aria-label={item.label}
               aria-current={isActive ? 'page' : undefined}
-              title={item.label}
             >
-              <span className="side-icon">
+              <span className="side-link-icon">
                 <Icon icon={item.icon} />
               </span>
+              <span>{item.label}</span>
             </button>
           )
         })}
+      </nav>
+
+      <div className="side-footer">
+        <button type="button" className="side-cta" onClick={() => onNavigate('calculadora')}>
+          <span>Calcular Tasa</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M5 12h13M13 6l6 6-6 6"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
       </div>
     </aside>
   )

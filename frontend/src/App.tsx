@@ -3,14 +3,12 @@ import type { CalculationResult, Entity, InputSpec, Observation, Rate, Series } 
 import { api } from './api'
 import ResultCard from './components/ResultCard'
 import SeriesChart from './components/SeriesChart'
-import PillNav from './components/PillNav'
 import SideNav, { type SideKey } from './components/SideNav'
 import BentoGrid from './components/BentoGrid'
 import InfoSection from './components/InfoSection'
 import {
   CAUSAS_TOPIC_IDS,
   NORMATIVA_TOPIC_IDS,
-  topicSection,
   topicsForSection,
 } from './content/knowledge'
 
@@ -30,13 +28,6 @@ const CALCULATOR_RATE_IDS = [
   'mortalidad_niñez',
   'fecundidad_global',
   'natalidad',
-]
-
-const SECTION_ITEMS: { id: SectionId; label: string }[] = [
-  { id: 'inicio', label: 'Inicio' },
-  { id: 'calculadora', label: 'Calculadora' },
-  { id: 'causas', label: 'Causas' },
-  { id: 'normativa', label: 'Normativa' },
 ]
 
 const VALID_SECTIONS: SectionId[] = ['inicio', 'calculadora', 'causas', 'normativa']
@@ -332,14 +323,6 @@ export default function App() {
     document.querySelector('.content')?.scrollTo({ top: 0 })
   }, [])
 
-  const goToTopic = useCallback(
-    (topicId: string) => {
-      setKnowledgeTopic(topicId)
-      goToSection(topicSection(topicId))
-    },
-    [goToSection],
-  )
-
   const infoCopy =
     activeSection === 'normativa'
       ? {
@@ -357,12 +340,6 @@ export default function App() {
 
   return (
     <>
-      <PillNav
-        items={SECTION_ITEMS}
-        active={activeSection}
-        onNavigate={goToSection}
-        onNavigateTopic={goToTopic}
-      />
       <div className="app-shell">
         <SideNav active={activeSection} onNavigate={goToSection} />
 
