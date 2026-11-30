@@ -1,4 +1,4 @@
-import type { CalculationResult, Rate } from '../api'
+import type { CalculationResult, InputSpec, Rate } from '../api'
 
 interface Props {
   result: CalculationResult
@@ -14,10 +14,17 @@ const relationLabel: Record<string, string> = {
   equal: 'Igual al dato INEGI',
 }
 
+function inputLabel(rate: Rate, key: string): string {
+  const input: InputSpec | undefined = rate.inputs.find((item) => item.key === key)
+  return input?.label ?? (key === 'numerator' ? 'Numerador' : 'Denominador')
+}
+
 export default function ResultCard({ result, rate }: Props) {
   const relation = result.comparison.relation ?? 'pending'
+  const hasInputs = Object.keys(result.inputs).length > 0
+
   return (
-    <section className="card result-card">
+    <section className="card result-card" aria-live="polite">
       <div className="result-head">
         <div>
           <p className="eyebrow">Resultado</p>
@@ -41,20 +48,18 @@ export default function ResultCard({ result, rate }: Props) {
         </div>
         <div>
           <span className="label">Datos utilizados</span>
-          {Object.keys(result.inputs).length > 0 ? (
+          {hasInputs ? (
             <ul>
               {Object.entries(result.inputs).map(([key, value]) => (
                 <li key={key}>
-                  {key === 'numerator'
-                    ? rate.inputs[0]?.label ?? 'Numerador'
-                    : rate.inputs[1]?.label ?? 'Denominador'}
-                  {' — '}
-                  <strong>{format(value)}</strong>
+                  {inputLabel(rate, key)}: <strong>{format(value)}</strong>
                 </li>
               ))}
             </ul>
           ) : (
-            <p>Valor ingresado: <strong>{format(result.computed)}</strong></p>
+            <p>
+              Valor ingresado: <strong>{format(result.computed)}</strong>
+            </p>
           )}
         </div>
       </div>

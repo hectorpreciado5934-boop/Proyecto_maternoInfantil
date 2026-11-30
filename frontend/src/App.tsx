@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type {
-  CalculationResult,
-  Entity,
-  Health,
-  Observation,
-  Rate,
-  Series,
-} from './api'
+import type { CalculationResult, Entity, InputSpec, Observation, Rate, Series } from './api'
 import { api } from './api'
 import ResultCard from './components/ResultCard'
 import SeriesChart from './components/SeriesChart'
+import PillNav from './components/PillNav'
+import SideNav, { type SideKey } from './components/SideNav'
+import BentoGrid from './components/BentoGrid'
+import InfoSection from './components/InfoSection'
+import { KNOWLEDGE_TOPICS } from './content/knowledge'
 
 type InputMode = 'inegi' | 'counts' | 'value'
 
@@ -19,11 +17,27 @@ function format(value: number) {
   return new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 }).format(value)
 }
 
+const CALCULATOR_RATE_IDS = [
+  'mortalidad_materna',
+  'mortalidad_neonatal',
+  'mortalidad_infantil',
+  'mortalidad_niñez',
+  'fecundidad_global',
+  'natalidad',
+]
+
+type SectionId = 'inicio' | 'calculadora' | 'conocimiento'
+
+const SECTION_ITEMS = [
+  { id: 'inicio', label: 'Inicio' },
+  { id: 'calculadora', label: 'Calculadora' },
+  { id: 'conocimiento', label: 'Base de Conocimiento' },
+]
+
 export default function App() {
   const [rates, setRates] = useState<Rate[]>([])
   const [entities, setEntities] = useState<Entity[]>([])
-  const [health, setHealth] = useState<Health | null>(null)
-  const [rateId, setRateId] = useState('mortalidad_infantil')
+  const [rateId, setRateId] = useState('mortalidad_materna')
   const [entity, setEntity] = useState('00')
   const [year, setYear] = useState('')
   const [mode, setMode] = useState<InputMode>('inegi')
@@ -31,26 +45,49 @@ export default function App() {
   const [denominator, setDenominator] = useState('')
   const [value, setValue] = useState('')
   const [series, setSeries] = useState<Series | null>(null)
-  const [preview, setPreview] = useState<{ numerator: number; denominator: number; year: string } | null>(null)
+  const [preview, setPreview] = useState<Record<string, { value: number; year: string }>>({})
   const [result, setResult] = useState<CalculationResult | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  const [section, setSection] = useState<SectionId>('inicio')
+  const [sideKey, setSideKey] = useState<SideKey>('inicio')
+  const [knowledgeTopic, setKnowledgeTopic] = useState(KNOWLEDGE_TOPICS[0]?.id ?? '')
 
   const rate = useMemo(
     () => rates.find((item) => item.id === rateId) ?? null,
     [rates, rateId],
   )
   const entityName = entities.find((item) => item.code === entity)?.name ?? ''
+  const calculatorRates = useMemo(
+    () => rates.filter((item) => CALCULATOR_RATE_IDS.includes(item.id)),
+    [rates],
+  )
   const chartKey = rate?.reference_key ?? rate?.inputs[0]?.indicator_key ?? null
 
   useEffect(() => {
-    void Promise.all([api.health(), api.entities(), api.rates()])
-      .then(([healthData, entityData, rateData]) => {
-        setHealth(healthData)
+    let cancelled = false
+    async function load() {
+      try {
+        const responses = await Promise.all([api.health(), api.entities(), api.rates()])
+        const entityData = responses[1]
+        const rateData = responses[2]
+        if (cancelled) return
         setEntities(entityData)
         setRates(rateData)
-      })
-      .catch((reason: unknown) => setError(String(reason)))
+        const available = rateData.filter((item) => CALCULATOR_RATE_IDS.includes(item.id))
+        if (available.length > 0 && !CALCULATOR_RATE_IDS.includes(rateId)) {
+          setRateId(available[0].id)
+        }
+      } catch (reason) {
+        if (!cancelled) setError(String(reason))
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -59,9 +96,9 @@ export default function App() {
     setNumerator('')
     setDenominator('')
     setValue('')
-    setPreview(null)
-    setMode(rate?.inputs.length ? 'inegi' : 'value')
-  }, [rateId, rate?.inputs.length])
+    setPreview({})
+    setMode(rate && rate.inputs.length > 0 ? 'inegi' : 'value')
+  }, [rateId, rate])
 
   const loadSeries = useCallback(
     async (refresh = false) => {
@@ -83,49 +120,51 @@ export default function App() {
   }, [loadSeries])
 
   useEffect(() => {
-    if (!rate || mode !== 'inegi' || rate.inputs.length < 2) {
-      setPreview(null)
-      return
-    }
-    const [first, second] = rate.inputs
-    if (!first.indicator_key || !second.indicator_key) return
-    void Promise.all([
-      api.series(first.indicator_key, entity),
-      api.series(second.indicator_key, entity),
-    ])
-      .then(([firstSeries, secondSeries]) => {
-        const firstObs = findObservation(firstSeries.observations, year)
-        const secondObs = findObservation(secondSeries.observations, year)
-        if (firstObs && secondObs) {
-          setPreview({
-            numerator: firstObs.value,
-            denominator: secondObs.value,
-            year: firstObs.year,
-          })
-        }
-      })
-      .catch(() => setPreview(null))
-  }, [rate, mode, entity, year])
-
-  useEffect(() => {
     setYear('')
   }, [entity])
+
+  useEffect(() => {
+    if (mode !== 'inegi' || !rate) {
+      setPreview({})
+      return
+    }
+    const inegiInputs = rate.inputs.filter(
+      (item): item is InputSpec & { indicator_key: string } => Boolean(item.indicator_key),
+    )
+    if (inegiInputs.length === 0) {
+      setPreview({})
+      return
+    }
+    void Promise.all(
+      inegiInputs.map((input) =>
+        api.series(input.indicator_key, entity).then((item) => ({ key: input.key, item })),
+      ),
+    )
+      .then((results) => {
+        const updates: Record<string, { value: number; year: string }> = {}
+        for (const { key, item } of results) {
+          const observation = findObservation(item.observations, year)
+          if (observation) updates[key] = { value: observation.value, year: observation.year }
+        }
+        setPreview(updates)
+      })
+      .catch(() => setPreview({}))
+  }, [rate, mode, entity, year])
 
   async function calculate() {
     if (!rate) return
     setBusy(true)
     setError('')
     try {
-      const counts = mode === 'counts'
-      const inegi = mode === 'inegi' && rate.inputs.length > 0
+      const useInegi = mode === 'inegi'
       setResult(
         await api.calculate({
           rate_id: rate.id,
           entity,
           year: year || null,
-          use_inegi_inputs: inegi,
-          numerator: counts ? number(numerator) : null,
-          denominator: counts ? number(denominator) : null,
+          use_inegi_inputs: useInegi,
+          numerator: number(numerator),
+          denominator: number(denominator),
           value: mode === 'value' ? number(value) : null,
         }),
       )
@@ -142,299 +181,315 @@ export default function App() {
     try {
       await Promise.all([loadSeries(true), refreshPreview()])
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason))
+      setError(String(reason))
     } finally {
       setBusy(false)
     }
   }
 
   async function refreshPreview() {
-    if (!rate || mode !== 'inegi' || rate.inputs.length < 2) return
-    const [first, second] = rate.inputs
-    if (!first.indicator_key || !second.indicator_key) return
-    const [firstSeries, secondSeries] = await Promise.all([
-      api.series(first.indicator_key, entity, true),
-      api.series(second.indicator_key, entity, true),
-    ])
-    const firstObs = findObservation(firstSeries.observations, year)
-    const secondObs = findObservation(secondSeries.observations, year)
-    if (firstObs && secondObs) {
-      setPreview({ numerator: firstObs.value, denominator: secondObs.value, year: firstObs.year })
+    if (!rate || mode !== 'inegi') return
+    const inegiInputs = rate.inputs.filter(
+      (item): item is InputSpec & { indicator_key: string } => Boolean(item.indicator_key),
+    )
+    const results = await Promise.all(
+      inegiInputs.map((input) => api.series(input.indicator_key, entity, true)),
+    )
+    const updates: Record<string, { value: number; year: string }> = {}
+    for (const input of inegiInputs) {
+      const item = results.find((entry) => entry.key === input.key)
+      if (!item) continue
+      const observation = findObservation(item.observations, year)
+      if (observation) updates[input.key] = { value: observation.value, year: observation.year }
     }
+    setPreview(updates)
   }
 
   const years = series?.observations.map((item) => item.year) ?? []
   const recent = series?.observations.slice(0, 6) ?? []
 
+  const scrollToSection = useCallback((id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
+
+  const goToPill = useCallback(
+    (id: string) => {
+      const next: SectionId = id === 'calculadora' ? 'calculadora' : id === 'conocimiento' ? 'conocimiento' : 'inicio'
+      setSection(next)
+      if (next === 'inicio') setSideKey('inicio')
+      else if (next === 'calculadora') setSideKey('calculadora')
+      else {
+        setSideKey('causas')
+        setKnowledgeTopic('causas-mortalidad-materna')
+      }
+      scrollToSection(next)
+    },
+    [scrollToSection],
+  )
+
+  const goToSide = useCallback(
+    (key: SideKey) => {
+      setSideKey(key)
+      if (key === 'inicio') {
+        setSection('inicio')
+        scrollToSection('inicio')
+      } else if (key === 'calculadora') {
+        setSection('calculadora')
+        scrollToSection('calculadora')
+      } else {
+        setSection('conocimiento')
+        setKnowledgeTopic(key === 'causas' ? 'causas-mortalidad-materna' : 'nom-007')
+        scrollToSection('conocimiento')
+      }
+    },
+    [scrollToSection],
+  )
+
+  const pillActive = section === 'inicio' ? 'inicio' : section === 'calculadora' ? 'calculadora' : 'conocimiento'
+
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <img src="/family-icon.svg" alt="" />
-          <div>
-            <strong>Salud · INEGI</strong>
-            <span>Materno infantil</span>
-          </div>
-        </div>
+    <>
+      <PillNav items={SECTION_ITEMS} active={pillActive} onNavigate={goToPill} />
+      <div className="app-shell">
+        <SideNav active={sideKey} onNavigate={goToSide} />
 
-        <nav className="side-nav">
-          <a className="active" href="#calculadora">Calculadora</a>
-          <a href="#resultados">Resultados</a>
-          <a href="#fuentes">Fuentes</a>
-        </nav>
-
-        <div className="side-card">
-          <img src="/family-icon.svg" alt="Familia" />
-          <p>Datos públicos para entender la salud materna e infantil en México.</p>
-        </div>
-
-        <p className="side-foot">Información del INEGI</p>
-      </aside>
-
-      <div className="content">
-        <section className="hero">
-          <div className="hero-copy">
-            <p className="eyebrow">Panel de indicadores</p>
-            <h1>Tasas de salud materno infantil</h1>
-            <p className="subtitle">
-              Consulta series reales del INEGI, calcula tus propias tasas y compáralas con la
-              referencia oficial.
-            </p>
-            <div className="hero-actions">
-              <a className="primary" href="#calculadora">Calculadora</a>
-              <a className="ghost" href="#fuentes">Ver fuentes</a>
-            </div>
-          </div>
-          <img
-            className="hero-art"
-            src="/maternal-infant-hero.svg"
-            alt="Ilustración de una madre con su bebé y un gráfico de indicadores"
-          />
-        </section>
-
-        <section className="kpis">
-          <article className="kpi">
-            <span className="kpi-label">Tasas disponibles</span>
-            <span className="kpi-value">{health?.rates ?? '—'}</span>
-            <span className="kpi-note">Listas para calcular</span>
-          </article>
-          <article className="kpi">
-            <span className="kpi-label">Series del INEGI</span>
-            <span className="kpi-value">{health?.indicators ?? '—'}</span>
-            <span className="kpi-note">Banco de Indicadores</span>
-          </article>
-          <article className="kpi">
-            <span className="kpi-label">Entidades</span>
-            <span className="kpi-value">{entities.length || '—'}</span>
-            <span className="kpi-note">Nacional y estatal</span>
-          </article>
-          <article className="kpi">
-            <span className="kpi-label">Estado de datos</span>
-            <span className="kpi-value">{series?.source === 'inegi_api' ? 'En vivo' : 'Local'}</span>
-            <span className="kpi-note">
-              {health?.inegi_snapshot_generated_at
-                ? new Date(health.inegi_snapshot_generated_at).toLocaleDateString('es-MX')
-                : 'Instantánea incluida'}
-            </span>
-          </article>
-        </section>
-
-        <main className="layout" id="calculadora">
-        <section className="card controls">
-          <h2>Configura el cálculo</h2>
-
-          <label>
-            <span className="label">Tasa</span>
-            <select value={rateId} onChange={(event) => setRateId(event.target.value)}>
-              {rates.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="row">
-            <label>
-              <span className="label">Entidad federativa</span>
-              <select value={entity} onChange={(event) => setEntity(event.target.value)}>
-                {entities.map((item) => (
-                  <option key={item.code} value={item.code}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="label">Año</span>
-              <select value={year} onChange={(event) => setYear(event.target.value)}>
-                <option value="">Más reciente</option>
-                {years.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {rate && <p className="description">{rate.description}</p>}
-
-          {rate && rate.inputs.length > 0 && (
-            <div className="mode-switch" role="group" aria-label="Modo de entrada">
-              <button className={mode === 'inegi' ? 'active' : ''} onClick={() => setMode('inegi')}>
-                Datos INEGI
-              </button>
-              <button className={mode === 'counts' ? 'active' : ''} onClick={() => setMode('counts')}>
-                Mis conteos
-              </button>
-              <button className={mode === 'value' ? 'active' : ''} onClick={() => setMode('value')}>
-                Mi valor
-              </button>
-            </div>
-          )}
-
-          {rate && mode === 'inegi' && rate.inputs.length > 0 && (
-            <div className="preview">
-              <p className="muted small">
-                Se usarán las cifras registradas por el INEGI para {entityName || 'la entidad'}.
+        <div className="content">
+          <section className="hero card" id="inicio" aria-labelledby="hero-title">
+            <div className="hero-copy">
+              <p className="eyebrow">Panel de indicadores · INEGI</p>
+              <h1 id="hero-title">Salud materno e infantil en México</h1>
+              <p className="subtitle">
+                Calcula tasas epidemiológicas con los datos reales del INEGI y explora la base de
+                conocimiento sobre salud materna e infantil.
               </p>
-              {preview && (
-                <ul>
-                  {rate.inputs.map((input, index) => (
-                    <li key={input.key}>
-                      {input.label}:{' '}
-                      <strong>
-                        {format(index === 0 ? preview.numerator : preview.denominator)}
-                      </strong>
-                    </li>
-                  ))}
-                  <li className="muted small">Año: {preview.year}</li>
-                </ul>
-              )}
+              <div className="hero-actions">
+                <button type="button" className="primary" onClick={() => goToSide('calculadora')}>
+                  Ir a la Calculadora
+                </button>
+                <button type="button" className="ghost" onClick={() => goToSide('causas')}>
+                  Explorar el Conocimiento
+                </button>
+              </div>
             </div>
-          )}
+          </section>
 
-          {rate && mode === 'counts' && (
-            <div className="row">
-              {rate.inputs.map((input) => (
-                <label key={input.key}>
-                  <span className="label">{input.label}</span>
+          <main className="layout" id="calculadora">
+            <section className="card controls" aria-labelledby="calculadora-title">
+              <div className="calc-head">
+                <div>
+                  <p className="eyebrow">Sección 01 · Calculadora epidemiológica</p>
+                  <h2 id="calculadora-title">Calculadora de Tasas</h2>
+                </div>
+              </div>
+
+              <label>
+                <span className="label">Tasa epidemiológica</span>
+                <select value={rateId} onChange={(event) => setRateId(event.target.value)}>
+                  {calculatorRates.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="row">
+                <label>
+                  <span className="label">Entidad federativa</span>
+                  <select value={entity} onChange={(event) => setEntity(event.target.value)}>
+                    {entities.map((item) => (
+                      <option key={item.code} value={item.code}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span className="label">Año</span>
+                  <select value={year} onChange={(event) => setYear(event.target.value)}>
+                    <option value="">Más reciente</option>
+                    {years.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {rate && <p className="description">{rate.description}</p>}
+
+              {rate && rate.formula && (
+                <p className="formula-line">
+                  <span className="label">Fórmula</span>
+                  {rate.formula}
+                </p>
+              )}
+
+              {rate && rate.inputs.length > 0 && (
+                <div className="mode-switch" role="group" aria-label="Modo de entrada">
+                  {rate.inputs.some((item) => item.indicator_key) && (
+                    <button
+                      className={mode === 'inegi' ? 'active' : ''}
+                      onClick={() => setMode('inegi')}
+                    >
+                      Datos INEGI
+                    </button>
+                  )}
+                  <button
+                    className={mode === 'counts' ? 'active' : ''}
+                    onClick={() => setMode('counts')}
+                  >
+                    Mis conteos
+                  </button>
+                  {rate.inputs.length === 0 && (
+                    <button className={mode === 'value' ? 'active' : ''} onClick={() => setMode('value')}>
+                      Mi valor
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {rate && mode === 'inegi' && rate.inputs.length > 0 && (
+                <div className="preview">
+                  <p className="muted small">
+                    Se usarán las cifras registradas por el INEGI para {entityName || 'la entidad'}.
+                  </p>
+                  {rate.inputs.map((input) =>
+                    input.indicator_key ? (
+                      <div className="preview-row" key={input.key}>
+                        <span>{input.label}</span>
+                        <strong>
+                          {preview[input.key] ? format(preview[input.key].value) : '—'}
+                        </strong>
+                        {preview[input.key] ? <span className="muted small">Año: {preview[input.key].year}</span> : null}
+                      </div>
+                    ) : (
+                      <label key={input.key}>
+                        <span className="label">{input.label}</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={input.key === rate.inputs[0].key ? numerator : denominator}
+                          onChange={(event) =>
+                            input.key === rate.inputs[0].key
+                              ? setNumerator(event.target.value)
+                              : setDenominator(event.target.value)
+                          }
+                          placeholder="0"
+                        />
+                        <span className="help">{input.help}</span>
+                      </label>
+                    ),
+                  )}
+                </div>
+              )}
+
+              {rate && mode === 'counts' && rate.inputs.length > 0 && (
+                <div className="row">
+                  {rate.inputs.map((input) => (
+                    <label key={input.key}>
+                      <span className="label">{input.label}</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={input.key === rate.inputs[0].key ? numerator : denominator}
+                        onChange={(event) =>
+                          input.key === rate.inputs[0].key
+                            ? setNumerator(event.target.value)
+                            : setDenominator(event.target.value)
+                        }
+                        placeholder="0"
+                      />
+                      <span className="help">{input.help}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+
+              {rate && mode === 'value' && (
+                <label>
+                  <span className="label">Tu valor ({rate.unit})</span>
                   <input
                     type="number"
                     min="0"
-                    value={input.key === rate.inputs[0].key ? numerator : denominator}
-                    onChange={(event) =>
-                      input.key === rate.inputs[0].key
-                        ? setNumerator(event.target.value)
-                        : setDenominator(event.target.value)
-                    }
+                    step="any"
+                    value={value}
+                    onChange={(event) => setValue(event.target.value)}
                     placeholder="0"
                   />
-                  <span className="help">{input.help}</span>
+                  <span className="help">Se comparará con el dato publicado por el INEGI.</span>
                 </label>
-              ))}
-            </div>
-          )}
+              )}
 
-          {rate && mode === 'value' && (
-            <label>
-              <span className="label">Tu valor ({rate.unit})</span>
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-                placeholder="0"
-              />
-              <span className="help">Se comparará con el dato publicado por el INEGI.</span>
-            </label>
-          )}
+              {error && <p className="error">{error}</p>}
 
-          {error && <p className="error">{error}</p>}
-
-          <div className="button-row">
-            <button className="primary" onClick={() => void calculate()} disabled={busy || !rate}>
-              {busy ? 'Procesando…' : 'Calcular'}
-            </button>
-            <button className="secondary" onClick={() => void refreshFromInegi()} disabled={busy}>
-              Actualizar desde INEGI
-            </button>
-          </div>
-        </section>
-
-        <section className="results" id="resultados">
-          {result && rate ? (
-            <ResultCard result={result} rate={rate} />
-          ) : (
-            <section className="card empty">
-              <p className="eyebrow">Resultados</p>
-              <p>Elige una tasa y una entidad. Los datos se obtienen de servicios públicos del INEGI.</p>
+              <div className="button-row">
+                <button className="primary" onClick={() => void calculate()} disabled={busy || !rate}>
+                  {busy ? 'Procesando…' : 'Calcular'}
+                </button>
+                <button className="secondary" onClick={() => void refreshFromInegi()} disabled={busy}>
+                  Actualizar desde INEGI
+                </button>
+              </div>
             </section>
-          )}
 
-          <section className="card">
-            <div className="chart-head">
-              <h2>Serie del INEGI</h2>
-              <span className={`source ${series?.source === 'inegi_api' ? 'live' : ''}`}>
-                {series?.source === 'inegi_api' ? 'Consulta en vivo' : 'Instantánea local'}
-              </span>
-            </div>
-            {series && (
-              <>
-                <SeriesChart observations={series.observations} label={entityName} />
-                <table className="observations">
-                  <thead>
-                    <tr>
-                      <th>Año</th>
-                      <th>Valor</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recent.map((item: Observation) => (
-                      <tr key={item.year}>
-                        <td>{item.year}</td>
-                        <td>{format(item.value)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </>
-            )}
-          </section>
-        </section>
-      </main>
+            <section className="results" aria-live="polite">
+              {result && rate ? (
+                <ResultCard result={result} rate={rate} />
+              ) : (
+                <section className="card empty">
+                  <p className="eyebrow">Resultados</p>
+                  <p>Elige una tasa y una entidad. Los datos se obtienen de servicios públicos del INEGI.</p>
+                </section>
+              )}
 
-      {rate && (
-        <section className="card info" id="fuentes">
-          <h2>Acerca de esta tasa</h2>
-          <p>{rate.description}</p>
-          <p>
-            <span className="label">Fórmula:</span> {rate.formula}
-          </p>
-          {rate.notes && <p className="muted">{rate.notes}</p>}
-          <ul>
-            {rate.sources.map((source) => (
-              <li key={source}>
-                <a href={source} target="_blank" rel="noreferrer">
-                  {source}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+              <section className="card">
+                <div className="chart-head">
+                  <h2>Serie del INEGI</h2>
+                  <span className={`source ${series?.source === 'inegi_api' ? 'live' : ''}`}>
+                    {series?.source === 'inegi_api' ? 'Consulta en vivo' : 'Instantánea local'}
+                  </span>
+                </div>
+                {series && (
+                  <>
+                    <SeriesChart observations={series.observations} label={entityName} />
+                    <table className="observations">
+                      <thead>
+                        <tr>
+                          <th>Año</th>
+                          <th>Valor</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {recent.map((item: Observation) => (
+                          <tr key={item.year}>
+                            <td>{item.year}</td>
+                            <td>{format(item.value)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
+              </section>
+            </section>
+          </main>
 
-      <footer>
-        <p>
-          Fuentes: Banco de Indicadores y tabulados interactivos del INEGI. Las tasas calculadas con
-          conteos registrados pueden diferir de los indicadores oficiales por metodología y ajustes
-          de subregistro.
-        </p>
-      </footer>
+          <InfoSection activeTopic={knowledgeTopic} onTopicChange={setKnowledgeTopic} />
+
+          <BentoGrid onCalculate={() => goToSide('calculadora')} />
+
+          <footer className="app-footer">
+            <p>
+              Fuentes: Banco de Indicadores y tabulados interactivos del INEGI. Las tasas calculadas con
+              conteos registrados pueden diferir de los indicadores oficiales por metodología y ajustes
+              de subregistro.
+            </p>
+          </footer>
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 

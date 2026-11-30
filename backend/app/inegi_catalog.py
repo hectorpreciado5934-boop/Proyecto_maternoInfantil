@@ -281,15 +281,79 @@ RATES: tuple[RateDefinition, ...] = (
     RateDefinition(
         id="fecundidad_global",
         name="Tasa global de fecundidad",
-        description="Promedio de hijas e hijos nacidos vivos por mujer de 15 a 49 años.",
-        magnitude=1,
-        unit="hijas e hijos por mujer",
-        formula="Indicador publicado por el INEGI (no se calcula con conteos simples).",
-        numerator=None,
-        denominator=None,
+        description=(
+            "Nacidos vivos por cada 1 000 mujeres de 15 a 49 años (tasa global de fecundidad)."
+        ),
+        magnitude=1000,
+        unit="por cada 1 000 mujeres de 15 a 49 años",
+        formula="(nacidos vivos / mujeres de 15 a 49 años) × 1 000",
+        numerator=InputSpec(
+            "nacimientos", "Nacidos vivos", "births", "INEGI. Nacimientos registrados."
+        ),
+        denominator=InputSpec(
+            "mujeres_15_49",
+            "Mujeres de 15 a 49 años",
+            None,
+            "No se dispone del conteo de mujeres en edad fértil en el catálogo; captura manual.",
+        ),
         reference_key="tfr",
-        notes="Introduce un valor propio para compararlo con el indicador oficial del INEGI.",
+        notes=(
+            "La tasa global de fecundidad (TFR) publicada por el INEGI es el promedio de hijos "
+            "por mujer y equivale al número de nacidos vivos por cada 1 000 mujeres de 15 a 49 años."
+        ),
         sources=(SOURCE_LINKS["banco_indicadores"],),
+    ),
+    RateDefinition(
+        id="mortalidad_neonatal",
+        name="Tasa de mortalidad neonatal",
+        description=(
+            "Muertes de recién nacidos durante los primeros 0 a 28 días de vida por cada "
+            "1 000 nacidos vivos en el año de referencia."
+        ),
+        magnitude=1000,
+        unit="por cada 1 000 nacidos vivos",
+        formula="(defunciones neonatales de 0 a 28 días / nacidos vivos) × 1 000",
+        numerator=InputSpec(
+            "defunciones_neonatales",
+            "Defunciones neonatales (0 a 28 días)",
+            None,
+            "No se dispone de un indicador directo de mortalidad neonatal en el catálogo; "
+            "captura manual de las muertes neonatales del periodo.",
+        ),
+        denominator=InputSpec(
+            "nacidos_vivos", "Nacidos vivos", "births", "INEGI. Nacimientos registrados."
+        ),
+        reference_key=None,
+        notes=(
+            "Se expresa por cada 1 000 nacidos vivos; la principal causa de muerte neonatal son "
+            "las complicaciones de la prematurez."
+        ),
+        sources=(SOURCE_LINKS["mortalidad"], SOURCE_LINKS["natalidad"]),
+    ),
+    RateDefinition(
+        id="mortalidad_niñez",
+        name="Tasa de mortalidad en la niñez (< 5 años)",
+        description=(
+            "Muertes de personas menores de 5 años por cada 1 000 nacidos vivos en el año de referencia."
+        ),
+        magnitude=1000,
+        unit="por cada 1 000 nacidos vivos",
+        formula="(defunciones en menores de 5 años / nacidos vivos) × 1 000",
+        numerator=InputSpec(
+            "defunciones_niñez",
+            "Defunciones en menores de 5 años",
+            None,
+            "No se dispone de un indicador desglosado por grupos de edad en el catálogo; "
+            "captura manual de las defunciones registradas en menores de 5 años.",
+        ),
+        denominator=InputSpec(
+            "nacidos_vivos", "Nacidos vivos", "births", "INEGI. Nacimientos registrados."
+        ),
+        reference_key=None,
+        notes=(
+            "Incluye muertes neonatales, de menores de un año e infantiles (de 1 a 4 años)."
+        ),
+        sources=(SOURCE_LINKS["mortalidad"], SOURCE_LINKS["natalidad"]),
     ),
     RateDefinition(
         id="fecundidad_adolescente",

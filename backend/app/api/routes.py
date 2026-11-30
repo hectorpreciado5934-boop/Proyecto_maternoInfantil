@@ -158,31 +158,70 @@ def calculate(request: CalculateRequest) -> CalculateResult:
     rate = RATE_BY_ID[request.rate_id]
     inputs: dict[str, float] = {}
     input_source: str = "user"
-    year = request.year
+    year: str | None = request.year
+
+    numerator_spec = rate.numerator
+    denominator_spec = rate.denominator
+
+    use_inegi_numerator = (
+        request.use_inegi_inputs
+        and numerator_spec is not None
+        and numerator_spec.indicator_key is not None
+        and numerator_spec.indicator_key in ALL_SERIES_KEYS
+    )
+    use_inegi_denominator = (
+        request.use_inegi_inputs
+        and denominator_spec is not None
+        and denominator_spec.indicator_key is not None
+        and denominator_spec.indicator_key in ALL_SERIES_KEYS
+    )
+
+    numerator: float | None = None
+    denominator: float | None = None
+    computed: float
 
     try:
-        if request.use_inegi_inputs:
-            if not rate.numerator or not rate.denominator:
-                raise CalculationError("Esta tasa no se calcula con conteos del INEGI")
-            numerator_series = _get_series(
-                rate.numerator.indicator_key, request.entity, request.refresh
-            )
-            denominator_series = _get_series(
-                rate.denominator.indicator_key, request.entity, request.refresh
-            )
-            year = _shared_year(numerator_series, denominator_series, request.year)
-            numerator = _value_in_year(numerator_series, year).value
-            denominator = _value_in_year(denominator_series, year).value
-            inputs = {"numerator": numerator, "denominator": denominator}
+        if use_inegi_numerator or use_inegi_denominator:
+            if use_inegi_numerator and use_inegi_denominator:
+                numerator_series = _get_series(
+                    numerator_spec.indicator_key, request.entity, request.refresh
+                )
+                denominator_series = _get_series(
+                    denominator_spec.indicator_key, request.entity, request.refresh
+                )
+                year = _shared_year(numerator_series, denominator_series, request.year)
+                numerator = _value_in_year(numerator_series, year).value
+                denominator = _value_in_year(denominator_series, year).value
+            elif use_inegi_numerator:
+                numerator_series = _get_series(
+                    numerator_spec.indicator_key, request.entity, request.refresh
+                )
+                observation = observation_for_year(numerator_series.observations, request.year)
+                if observation is None:
+                    raise CalculationError(f"No hay datos del INEGI para el año {request.year}")
+                numerator = observation.value
+                if request.denominator is None:
+                    raise CalculationError("La tasa requiere un denominador para el cálculo")
+                denominator = request.denominator
+            else:
+                denominator_series = _get_series(
+                    denominator_spec.indicator_key, request.entity, request.refresh
+                )
+                observation = observation_for_year(denominator_series.observations, request.year)
+                if observation is None:
+                    raise CalculationError(f"No hay datos del INEGI para el año {request.year}")
+                denominator = observation.value
+                if request.numerator is None:
+                    raise CalculationError("La tasa requiere un numerador para el cálculo")
+                numerator = request.numerator
+
             computed = calculate_rate(numerator, denominator, rate.magnitude)
             input_source = "inegi"
+            inputs = {"numerator": numerator, "denominator": denominator}
         elif request.numerator is not None and request.denominator is not None:
-            inputs = {
-                "numerator": request.numerator,
-                "denominator": request.denominator,
-            }
             computed = calculate_rate(request.numerator, request.denominator, rate.magnitude)
             input_source = "user"
+            inputs = {"numerator": request.numerator, "denominator": request.denominator}
         elif request.value is not None:
             computed = request.value
             input_source = "user"
@@ -212,7 +251,7 @@ def calculate(request: CalculateRequest) -> CalculateResult:
         magnitude=rate.magnitude,
         unit=rate.unit,
         formula=rate.formula,
-        input_source="inegi" if input_source == "inegi" else "user",
+        input_source=input_source,
         inputs=inputs,
         reference=reference,
         comparison=comparison,
