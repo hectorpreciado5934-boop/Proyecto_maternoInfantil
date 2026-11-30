@@ -1,4 +1,4 @@
-import type { CalculationResult, InputSpec, Rate } from '../api'
+import type { CalculationResult, Rate } from '../api'
 
 interface Props {
   result: CalculationResult
@@ -15,13 +15,23 @@ const relationLabel: Record<string, string> = {
 }
 
 function inputLabel(rate: Rate, key: string): string {
-  const input: InputSpec | undefined = rate.inputs.find((item) => item.key === key)
-  return input?.label ?? (key === 'numerator' ? 'Numerador' : 'Denominador')
+  const direct = rate.inputs.find((item) => item.key === key)
+  if (direct) return direct.label
+  if (key === 'numerator') return rate.inputs[0]?.label ?? 'Numerador'
+  if (key === 'denominator') return rate.inputs[1]?.label ?? 'Denominador'
+  return key
 }
 
 export default function ResultCard({ result, rate }: Props) {
   const relation = result.comparison.relation ?? 'pending'
   const hasInputs = Object.keys(result.inputs).length > 0
+  const usesManual = rate.inputs.some((input) => !input.indicator_key)
+  const sourceLabel =
+    result.input_source === 'inegi'
+      ? usesManual
+        ? 'INEGI + captura manual'
+        : 'INEGI'
+      : 'captura manual'
 
   return (
     <section className="card result-card" aria-live="polite">
@@ -36,8 +46,7 @@ export default function ResultCard({ result, rate }: Props) {
 
       {result.year && (
         <p className="muted small">
-          Año: {result.year} · Fuente de los datos:{' '}
-          {result.input_source === 'inegi' ? 'INEGI' : 'captura manual'}
+          Año: {result.year} · Fuente de los datos: {sourceLabel}
         </p>
       )}
 
@@ -56,6 +65,10 @@ export default function ResultCard({ result, rate }: Props) {
                 </li>
               ))}
             </ul>
+          ) : result.input_source === 'inegi' ? (
+            <p>
+              Valor oficial del INEGI: <strong>{format(result.computed)}</strong>
+            </p>
           ) : (
             <p>
               Valor ingresado: <strong>{format(result.computed)}</strong>

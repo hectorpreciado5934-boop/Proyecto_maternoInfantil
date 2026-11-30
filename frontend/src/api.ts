@@ -19,6 +19,7 @@ export interface Rate {
   formula: string
   inputs: InputSpec[]
   reference_key: string | null
+  chart_key: string | null
   notes: string
   sources: string[]
 }
@@ -34,6 +35,7 @@ export interface Series {
   observations: Observation[]
   source: 'inegi_api' | 'inegi_snapshot'
   retrieved_at: string
+  notice: string | null
 }
 
 export interface Reference {

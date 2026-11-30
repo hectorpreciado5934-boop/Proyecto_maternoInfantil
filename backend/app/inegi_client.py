@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import threading
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -13,14 +14,20 @@ from app.config import settings
 from app.inegi_catalog import (
     API_BASE_URL,
     INDICATORS,
+    INEGI_BANK_FALLBACKS,
+    INEGI_RECENT_ONLY,
     LIFE_EXPECTANCY_KEY,
     LIFE_EXPECTANCY_PXQ,
     MATERNAL_DEATHS_KEY,
     MATERNAL_MORTALITY_KEY,
+    NATIONAL_CODE,
     TABULADO_BASE_URL,
+    Indicator,
     tabulado_entity_name,
 )
 from app.schemas import Observation, SeriesOut
+
+logger = logging.getLogger(__name__)
 
 
 class INEGIError(RuntimeError):
@@ -32,6 +39,30 @@ class CachedSeries:
     observations: list[Observation]
     fetched_at: datetime
     source: str
+
+
+def _error_details(payload: object) -> str | None:
+    """Extrae el ErrorCode/ErrorInfo que devuelve el INEGI en sus fallos."""
+    messages: list[str] = []
+    if isinstance(payload, list):
+        messages = [str(item) for item in payload if item is not None]
+    elif isinstance(payload, dict):
+        for key in ("ErrorInfo", "ErrorDetails", "ErrorCode", "error", "detail"):
+            value = payload.get(key)
+            if value is not None:
+                messages.append(str(value))
+    elif payload is not None:
+        messages = [str(payload)]
+    return " · ".join(messages) if messages else None
+
+
+def _should_try_alternative(error: INEGIError) -> bool:
+    """Solo cambia de banco cuando el INEGI respondió que no hay datos."""
+    text = str(error)
+    return any(
+        marker in text
+        for marker in ("ErrorCode:100", "No se encontraron resultados", "Sin datos", "HTTP 400")
+    )
 
 
 class INEGIClient:
@@ -81,6 +112,7 @@ class INEGIClient:
         if key == MATERNAL_DEATHS_KEY:
             return self._derive_maternal_deaths(entity, refresh)
 
+        entity = self._geo_code(entity)
         cached = self._cache.get((key, entity))
         if cached and not refresh and self._is_fresh(cached):
             return self._to_out(key, entity, cached)
@@ -88,21 +120,30 @@ class INEGIClient:
         with self._lock:
             try:
                 fresh = self._fetch_live(key, entity)
-            except INEGIError:
+            except INEGIError as exc:
                 if cached:
-                    return self._to_out(key, entity, cached)
+                    logger.warning(
+                        "INEGI %s/%s: %s. Se usa la instantánea local.", key, entity, exc
+                    )
+                    return self._to_out(key, entity, cached, notice=str(exc))
                 raise
             self._cache[(key, entity)] = fresh
             return self._to_out(key, entity, fresh)
 
     @staticmethod
-    def _to_out(key: str, entity: str, cached: CachedSeries) -> SeriesOut:
+    def _to_out(
+        key: str,
+        entity: str,
+        cached: CachedSeries,
+        notice: str | None = None,
+    ) -> SeriesOut:
         return SeriesOut(
             key=key,
             entity=entity,
             observations=cached.observations,
             source="inegi_api" if cached.source == "inegi_api" else "inegi_snapshot",
             retrieved_at=cached.fetched_at.isoformat(),
+            notice=notice,
         )
 
     def _derive_maternal_deaths(self, entity: str, refresh: bool) -> SeriesOut:
@@ -125,6 +166,7 @@ class INEGIClient:
             observations=observations,
             source=ratio.source,
             retrieved_at=ratio.retrieved_at,
+            notice=ratio.notice or births.notice,
         )
 
     def _fetch_live(self, key: str, entity: str) -> CachedSeries:
@@ -135,7 +177,7 @@ class INEGIClient:
         if key == LIFE_EXPECTANCY_KEY:
             observations = self._fetch_life_expectancy(headers, timeout, entity)
         elif key in INDICATORS:
-            observations = self._fetch_indicator(INDICATORS[key].inegi_id, entity, headers, timeout)
+            observations = self._fetch_indicator(key, entity, headers, timeout)
         else:
             raise INEGIError("Serie no disponible")
 
@@ -144,28 +186,66 @@ class INEGIClient:
         return CachedSeries(observations=observations, fetched_at=fetched_at, source="inegi_api")
 
     @staticmethod
-    def _fetch_indicator(
-        indicator_id: str,
+    def _geo_code(entity: str) -> str:
+        """Normaliza la clave geográfica: 00 para nacional y 01-32 para entidades."""
+        code = str(entity).strip()
+        if code in {"", "0", "000", "0000", "0700", "00000"}:
+            return NATIONAL_CODE
+        if code.isdigit() and len(code) == 1:
+            return code.zfill(2)
+        return code
+
+    @staticmethod
+    def _indicator_url(indicator_id: str, entity: str, bank: str) -> str:
+        token = settings.inegi_token.strip()
+        return (
+            f"{API_BASE_URL}/INDICATOR/{indicator_id}/es/{entity}/"
+            f"{INEGI_RECENT_ONLY}/{bank}/2.0/{token}"
+        )
+
+    @classmethod
+    def _request_indicator(
+        cls,
+        indicator: Indicator,
         entity: str,
+        bank: str,
         headers: dict[str, str],
         timeout: float,
     ) -> list[Observation]:
-        url = (
-            f"{API_BASE_URL}/INDICATOR/{indicator_id}/es/{entity}/false/BISE/2.0/"
-            f"{settings.inegi_token}"
-        )
+        token = settings.inegi_token.strip()
+        if not token or not settings.inegi_token_configured:
+            raise INEGIError("Token del INEGI no configurado (INEGI_TOKEN)")
+
+        url = cls._indicator_url(indicator.inegi_id, entity, bank)
         try:
             with httpx.Client() as client:
                 response = client.get(
                     url, params={"type": "json"}, headers=headers, timeout=timeout
                 )
-                response.raise_for_status()
+                if response.status_code >= 400:
+                    try:
+                        payload: object = response.json()
+                    except ValueError:
+                        payload = response.text[:300]
+                    details = _error_details(payload)
+                    raise INEGIError(
+                        details
+                        or f"HTTP {response.status_code} al consultar {indicator.inegi_id}"
+                    )
                 payload = response.json()
+        except INEGIError:
+            raise
         except (httpx.HTTPError, ValueError) as exc:
-            raise INEGIError(f"No se pudo consultar el indicador {indicator_id}") from exc
+            raise INEGIError(
+                f"No se pudo consultar {indicator.name} ({indicator.inegi_id}): {exc}"
+            ) from exc
 
-        if not isinstance(payload, dict) or not payload.get("Series"):
-            raise INEGIError(f"Sin datos para el indicador {indicator_id}")
+        if not isinstance(payload, dict):
+            raise INEGIError(_error_details(payload) or "Respuesta no válida del INEGI")
+        if not payload.get("Series"):
+            raise INEGIError(
+                _error_details(payload) or f"Sin datos para el indicador {indicator.inegi_id}"
+            )
 
         observations: list[Observation] = []
         for item in payload["Series"][0].get("OBSERVATIONS") or []:
@@ -176,7 +256,36 @@ class INEGIClient:
                 observations.append(Observation(year=str(item["TIME_PERIOD"]), value=float(raw)))
             except (TypeError, ValueError):
                 continue
+        if not observations:
+            raise INEGIError(
+                f"El indicador {indicator.inegi_id} ({indicator.name}) no tiene observaciones"
+            )
         return observations
+
+    @classmethod
+    def _fetch_indicator(
+        cls,
+        key: str,
+        entity: str,
+        headers: dict[str, str],
+        timeout: float,
+    ) -> list[Observation]:
+        indicator = INDICATORS[key]
+        banks = [indicator.bank] + [
+            bank for bank in INEGI_BANK_FALLBACKS if bank != indicator.bank
+        ]
+        errors: list[str] = []
+        for bank in banks:
+            try:
+                return cls._request_indicator(indicator, entity, bank, headers, timeout)
+            except INEGIError as exc:
+                errors.append(f"{bank}: {exc}")
+                logger.warning("Fallo INEGI %s/%s (%s): %s", key, entity, bank, exc)
+                if not _should_try_alternative(exc):
+                    break
+        raise INEGIError(
+            f"No se pudo consultar {indicator.name}. " + " | ".join(errors)
+        )
 
     @staticmethod
     def _fetch_life_expectancy(

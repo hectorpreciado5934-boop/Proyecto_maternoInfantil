@@ -82,6 +82,7 @@ def _rate_out(rate_id: str) -> RateOut:
         formula=rate.formula,
         inputs=inputs,
         reference_key=rate.reference_key,
+        chart_key=rate.chart_key,
         notes=rate.notes,
         sources=list(rate.sources),
     )
@@ -188,7 +189,29 @@ def calculate(request: CalculateRequest) -> CalculateResult:
     computed: float
 
     try:
-        if use_inegi_numerator or use_inegi_denominator:
+        if rate.numerator is None and rate.denominator is None and rate.reference_key:
+            if request.use_inegi_inputs:
+                reference_series = _get_series(
+                    rate.reference_key, request.entity, request.refresh
+                )
+                observation = observation_for_year(
+                    reference_series.observations, request.year
+                )
+                if observation is None:
+                    raise CalculationError(
+                        f"No hay datos del INEGI para el año {request.year}"
+                    )
+                computed = observation.value
+                year = observation.year
+                input_source = "inegi"
+            elif request.value is not None:
+                computed = request.value
+                input_source = "user"
+            else:
+                raise CalculationError(
+                    "Proporciona un valor propio o usa el indicador del INEGI"
+                )
+        elif use_inegi_numerator or use_inegi_denominator:
             if use_inegi_numerator and use_inegi_denominator:
                 numerator_series = _get_series(
                     numerator_spec.indicator_key, request.entity, request.refresh

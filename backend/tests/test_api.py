@@ -85,3 +85,58 @@ def test_calculate_rejects_zero_denominator() -> None:
 
 def test_unknown_rate() -> None:
     assert client.get("/api/rates/nope").status_code == 404
+
+
+def test_chart_keys_for_compound_and_direct_rates() -> None:
+    rates = {rate["id"]: rate for rate in client.get("/api/rates").json()}
+    assert rates["mortalidad_neonatal"]["chart_key"] == "births"
+    assert rates["mortalidad_niñez"]["chart_key"] == "births"
+    assert rates["mortalidad_infantil"]["chart_key"] == "tmi_published"
+    assert rates["natalidad"]["chart_key"] == "births"
+    assert rates["fecundidad_global"]["chart_key"] == "tfr"
+    assert rates["fecundidad_global"]["inputs"] == []
+
+
+def test_calculate_compound_rate_uses_inegi_denominator() -> None:
+    response = client.post(
+        "/api/calculate",
+        json={
+            "rate_id": "mortalidad_neonatal",
+            "entity": "09",
+            "year": "2023",
+            "numerator": 500,
+            "use_inegi_inputs": True,
+        },
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["input_source"] == "inegi"
+    assert payload["year"] == "2023"
+    assert payload["inputs"]["denominator"] > 0
+    assert payload["computed"] > 0
+
+
+def test_calculate_direct_indicator_from_inegi() -> None:
+    response = client.post(
+        "/api/calculate",
+        json={
+            "rate_id": "fecundidad_global",
+            "entity": "00",
+            "year": "2025",
+            "use_inegi_inputs": True,
+        },
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["input_source"] == "inegi"
+    assert payload["computed"] > 0
+    assert payload["reference"]["available"] is True
+
+
+def test_geographic_code_normalization() -> None:
+    from app.inegi_client import INEGIClient
+
+    assert INEGIClient._geo_code("00") == "00"
+    assert INEGIClient._geo_code("0700") == "00"
+    assert INEGIClient._geo_code("1") == "01"
+    assert INEGIClient._geo_code("14") == "14"

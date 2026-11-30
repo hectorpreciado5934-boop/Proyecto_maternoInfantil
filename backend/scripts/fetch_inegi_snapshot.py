@@ -18,6 +18,7 @@ from app.inegi_catalog import (  # noqa: E402
     API_BASE_URL,
     ENTITIES,
     INDICATORS,
+    INEGI_RECENT_ONLY,
     LIFE_EXPECTANCY_KEY,
     LIFE_EXPECTANCY_PXQ,
     MATERNAL_DEATHS_KEY,
@@ -26,13 +27,18 @@ from app.inegi_catalog import (  # noqa: E402
 )
 
 OUTPUT = Path(__file__).resolve().parents[1] / "app" / "data" / "inegi_snapshot.json"
-TOKEN = settings.inegi_token
+TOKEN = settings.inegi_token.strip()
 HEADERS = {"Accept": "application/json", "User-Agent": "tasas-inegi/1.0"}
 TIMEOUT = settings.request_timeout
 
 
-def fetch_series(client: httpx.Client, indicator_id: str, geo: str) -> list[dict[str, object]]:
-    url = f"{API_BASE_URL}/INDICATOR/{indicator_id}/es/{geo}/false/BISE/2.0/{TOKEN}"
+def fetch_series(
+    client: httpx.Client, indicator_id: str, geo: str, bank: str = "BISE"
+) -> list[dict[str, object]]:
+    url = (
+        f"{API_BASE_URL}/INDICATOR/{indicator_id}/es/{geo}/"
+        f"{INEGI_RECENT_ONLY}/{bank}/2.0/{TOKEN}"
+    )
     for attempt in range(3):
         try:
             response = client.get(url, params={"type": "json"}, headers=HEADERS, timeout=TIMEOUT)
@@ -119,7 +125,7 @@ def main() -> None:
         key: {} for key in INDICATORS
     }
     tasks = [
-        (key, indicator.inegi_id, entity.code)
+        (key, indicator.inegi_id, indicator.bank, entity.code)
         for key, indicator in INDICATORS.items()
         for entity in ENTITIES
     ]
@@ -127,8 +133,8 @@ def main() -> None:
     with httpx.Client() as client:
         with ThreadPoolExecutor(max_workers=6) as pool:
             futures = {
-                pool.submit(fetch_series, client, indicator_id, geo): (key, geo)
-                for key, indicator_id, geo in tasks
+                pool.submit(fetch_series, client, indicator_id, geo, bank): (key, geo)
+                for key, indicator_id, bank, geo in tasks
             }
             for future in as_completed(futures):
                 key, geo = futures[future]

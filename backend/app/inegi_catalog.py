@@ -67,6 +67,7 @@ class Indicator:
     inegi_id: str
     name: str
     unit: str
+    bank: str = "BISE"
 
 
 INDICATORS: dict[str, Indicator] = {
@@ -131,6 +132,10 @@ ALL_SERIES_KEYS = tuple(INDICATORS) + (LIFE_EXPECTANCY_KEY, MATERNAL_DEATHS_KEY)
 API_BASE_URL = "https://www.inegi.org.mx/app/api/indicadores/desarrolladores/jsonxml"
 TABULADO_BASE_URL = "https://www.inegi.org.mx/app/tabulados/pxwebapi/api"
 
+# "false" solicita la serie histórica completa; "true" devolvería solo el dato reciente.
+INEGI_RECENT_ONLY = "false"
+INEGI_BANK_FALLBACKS = ("BISE", "BIE-BISE")
+
 SOURCE_LINKS = {
     "banco_indicadores": "https://www.inegi.org.mx/app/indicadores/",
     "api_indicadores": "https://inegi.org.mx/servicios/api-indicadores/",
@@ -162,6 +167,16 @@ class RateDefinition:
     reference_key: str | None
     notes: str
     sources: tuple[str, ...]
+
+    @property
+    def chart_key(self) -> str | None:
+        """Serie que se muestra como contexto histórico de la tasa."""
+        if self.reference_key:
+            return self.reference_key
+        for spec in (self.numerator, self.denominator):
+            if spec and spec.indicator_key:
+                return spec.indicator_key
+        return None
 
 
 RATES: tuple[RateDefinition, ...] = (
@@ -290,25 +305,19 @@ RATES: tuple[RateDefinition, ...] = (
         id="fecundidad_global",
         name="Tasa global de fecundidad",
         description=(
-            "Nacidos vivos por cada 1 000 mujeres de 15 a 49 años (tasa global de fecundidad)."
+            "Número promedio de hijas e hijos que tendría una mujer durante su vida "
+            "reproductiva, según la tasa global de fecundidad publicada por el INEGI."
         ),
-        magnitude=1000,
-        unit="por cada 1 000 mujeres de 15 a 49 años",
-        formula="(nacidos vivos / mujeres de 15 a 49 años) × 1 000",
-        numerator=InputSpec(
-            "nacimientos", "Nacidos vivos", "births", "INEGI. Nacimientos registrados."
-        ),
-        denominator=InputSpec(
-            "mujeres_15_49",
-            "Mujeres de 15 a 49 años",
-            None,
-            "No se dispone del conteo de mujeres en edad fértil en el catálogo; captura manual.",
-        ),
+        magnitude=1,
+        unit="hijas e hijos por mujer",
+        formula="Indicador publicado por el INEGI (no se calcula con conteos simples).",
+        numerator=None,
+        denominator=None,
         reference_key="tfr",
         notes=(
-            "La tasa global de fecundidad (TFR) publicada por el INEGI es el promedio de hijos "
-            "por mujer y equivale al número de nacidos vivos por cada 1 000 mujeres de 15 a 49 "
-            "años."
+            "La TGF es la suma de las tasas específicas de fecundidad por edad. El Banco de "
+            "Indicadores solo publica el dato más reciente de esta serie; por eso la gráfica "
+            "puede mostrar un único año."
         ),
         sources=(SOURCE_LINKS["banco_indicadores"],),
     ),

@@ -35,6 +35,7 @@ class RateOut(BaseModel):
     formula: str
     inputs: list[InputSpecOut]
     reference_key: str | None
+    chart_key: str | None
     notes: str
     sources: list[str]
 
@@ -45,6 +46,7 @@ class SeriesOut(BaseModel):
     observations: list[Observation]
     source: Literal["inegi_api", "inegi_snapshot"]
     retrieved_at: str
+    notice: str | None = None
 
 
 class ReferenceOut(BaseModel):
