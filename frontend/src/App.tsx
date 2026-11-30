@@ -50,9 +50,16 @@ export default function App() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const [section, setSection] = useState<SectionId>('inicio')
+  const [view, setView] = useState<SectionId>('inicio')
   const [sideKey, setSideKey] = useState<SideKey>('inicio')
   const [knowledgeTopic, setKnowledgeTopic] = useState(KNOWLEDGE_TOPICS[0]?.id ?? '')
+
+  useEffect(() => {
+    const initial = window.location.hash.replace('#', '')
+    if (initial === 'inicio' || initial === 'calculadora' || initial === 'conocimiento') {
+      setView(initial)
+    }
+  }, [])
 
   const rate = useMemo(
     () => rates.find((item) => item.id === rateId) ?? null,
@@ -208,44 +215,48 @@ export default function App() {
   const years = series?.observations.map((item) => item.year) ?? []
   const recent = series?.observations.slice(0, 6) ?? []
 
-  const scrollToSection = useCallback((id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const scrollToTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
 
   const goToPill = useCallback(
     (id: string) => {
       const next: SectionId = id === 'calculadora' ? 'calculadora' : id === 'conocimiento' ? 'conocimiento' : 'inicio'
-      setSection(next)
+      setView(next)
       if (next === 'inicio') setSideKey('inicio')
       else if (next === 'calculadora') setSideKey('calculadora')
       else {
         setSideKey('causas')
         setKnowledgeTopic('causas-mortalidad-materna')
       }
-      scrollToSection(next)
+      window.history.replaceState(null, '', `#${next}`)
+      scrollToTop()
     },
-    [scrollToSection],
+    [scrollToTop],
   )
 
   const goToSide = useCallback(
     (key: SideKey) => {
       setSideKey(key)
       if (key === 'inicio') {
-        setSection('inicio')
-        scrollToSection('inicio')
+        setView('inicio')
+        window.history.replaceState(null, '', '#inicio')
+        scrollToTop()
       } else if (key === 'calculadora') {
-        setSection('calculadora')
-        scrollToSection('calculadora')
+        setView('calculadora')
+        window.history.replaceState(null, '', '#calculadora')
+        scrollToTop()
       } else {
-        setSection('conocimiento')
+        setView('conocimiento')
         setKnowledgeTopic(key === 'causas' ? 'causas-mortalidad-materna' : 'nom-007')
-        scrollToSection('conocimiento')
+        window.history.replaceState(null, '', '#conocimiento')
+        scrollToTop()
       }
     },
-    [scrollToSection],
+    [scrollToTop],
   )
 
-  const pillActive = section === 'inicio' ? 'inicio' : section === 'calculadora' ? 'calculadora' : 'conocimiento'
+  const pillActive = view
 
   return (
     <>
@@ -254,6 +265,8 @@ export default function App() {
         <SideNav active={sideKey} onNavigate={goToSide} />
 
         <div className="content">
+          {view === 'inicio' && (
+            <>
           <section className="hero card" id="inicio" aria-labelledby="hero-title">
             <div className="hero-copy">
               <p className="eyebrow">Panel de indicadores · INEGI</p>
@@ -273,6 +286,11 @@ export default function App() {
             </div>
           </section>
 
+          <BentoGrid onCalculate={() => goToSide('calculadora')} />
+            </>
+          )}
+
+          {view === 'calculadora' && (
           <main className="layout" id="calculadora">
             <section className="card controls" aria-labelledby="calculadora-title">
               <div className="calc-head">
@@ -475,18 +493,19 @@ export default function App() {
               </section>
             </section>
           </main>
+          )}
 
-          <InfoSection activeTopic={knowledgeTopic} onTopicChange={setKnowledgeTopic} />
+          {view === 'conocimiento' && <InfoSection activeTopic={knowledgeTopic} onTopicChange={setKnowledgeTopic} />}
 
-          <BentoGrid onCalculate={() => goToSide('calculadora')} />
-
-          <footer className="app-footer">
-            <p>
-              Fuentes: Banco de Indicadores y tabulados interactivos del INEGI. Las tasas calculadas con
-              conteos registrados pueden diferir de los indicadores oficiales por metodología y ajustes
-              de subregistro.
-            </p>
-          </footer>
+          {view === 'conocimiento' && (
+            <footer className="app-footer">
+              <p>
+                Fuentes: Banco de Indicadores y tabulados interactivos del INEGI. Las tasas calculadas con
+                conteos registrados pueden diferir de los indicadores oficiales por metodología y ajustes
+                de subregistro.
+              </p>
+            </footer>
+          )}
         </div>
       </div>
     </>
