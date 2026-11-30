@@ -1,36 +1,28 @@
-import { useState } from 'react'
-import { KNOWLEDGE_TOPICS, type KnowledgeTopic } from '../content/knowledge'
+import type { KnowledgeTopic } from '../content/knowledge'
 
 interface Props {
+  topics: KnowledgeTopic[]
   activeTopic: string
   onTopicChange: (topicId: string) => void
+  eyebrow: string
+  title: string
+  intro: string
 }
 
-export default function InfoSection({ activeTopic, onTopicChange }: Props) {
-  const [internalTopic, setInternalTopic] = useState(KNOWLEDGE_TOPICS[0]?.id ?? '')
-  const activeId = activeTopic || internalTopic
-  const topic: KnowledgeTopic | undefined = KNOWLEDGE_TOPICS.find((item) => item.id === activeId)
-
-  function selectTopic(id: string) {
-    setInternalTopic(id)
-    onTopicChange(id)
-  }
+export default function InfoSection({ topics, activeTopic, onTopicChange, eyebrow, title, intro }: Props) {
+  const activeId = topics.some((topic) => topic.id === activeTopic) ? activeTopic : (topics[0]?.id ?? '')
+  const topic: KnowledgeTopic | undefined = topics.find((item) => item.id === activeId)
 
   return (
-    <section className="card info-section" id="conocimiento" aria-labelledby="conocimiento-title">
+    <section className="card info-section" aria-labelledby="conocimiento-title">
       <div className="info-section-head">
-        <div>
-          <p className="eyebrow">Sección 02 · Base de Conocimiento</p>
-          <h2 id="conocimiento-title">Información y guía materno-infantil</h2>
-          <p className="muted">
-            Contenido riguroso sobre salud materna e infantil: causas, determinantes, prematuridad y
-            marco normativo.
-          </p>
-        </div>
+        <p className="eyebrow">{eyebrow}</p>
+        <h2 id="conocimiento-title">{title}</h2>
+        <p className="muted">{intro}</p>
       </div>
 
-      <div className="info-tabs" role="tablist" aria-label="Temas de la base de conocimiento">
-        {KNOWLEDGE_TOPICS.map((item) => (
+      <div className="info-tabs" role="tablist" aria-label="Temas de esta pantalla">
+        {topics.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -39,7 +31,7 @@ export default function InfoSection({ activeTopic, onTopicChange }: Props) {
             aria-selected={activeId === item.id}
             aria-controls={`info-panel-${item.id}`}
             className={`info-tab ${activeId === item.id ? 'active' : ''}`}
-            onClick={() => selectTopic(item.id)}
+            onClick={() => onTopicChange(item.id)}
           >
             {item.shortTitle}
           </button>
@@ -54,20 +46,22 @@ export default function InfoSection({ activeTopic, onTopicChange }: Props) {
           aria-labelledby={`info-tab-${topic.id}`}
         >
           <h3>{topic.title}</h3>
-          {topic.blocks.map((block, index) => (
-            <div className="info-block" key={`${topic.id}-block-${index}`}>
-              {block.heading ? <h4>{block.heading}</h4> : null}
-              {block.paragraphs?.map((paragraph, i) => <p key={`p-${i}`}>{paragraph}</p>)}
-              {block.bullets ? (
-                <ul>
-                  {block.bullets.map((bullet, i) => (
-                    <li key={`b-${i}`}>{bullet}</li>
-                  ))}
-                </ul>
-              ) : null}
-              {block.callout ? <p className="info-callout">{block.callout}</p> : null}
-            </div>
-          ))}
+          <div className="info-blocks">
+            {topic.blocks.map((block, index) => (
+              <div className="info-block" key={`${topic.id}-block-${index}`}>
+                {block.heading ? <h4>{block.heading}</h4> : null}
+                {block.paragraphs?.map((paragraph, i) => <p key={`p-${i}`}>{paragraph}</p>)}
+                {block.bullets ? (
+                  <ul>
+                    {block.bullets.map((bullet, i) => (
+                      <li key={`b-${i}`}>{bullet}</li>
+                    ))}
+                  </ul>
+                ) : null}
+                {block.callout ? <p className="info-callout">{block.callout}</p> : null}
+              </div>
+            ))}
+          </div>
         </div>
       ) : (
         <p className="muted">Selecciona un tema para revisar la información.</p>

@@ -51,7 +51,7 @@ export const KNOWLEDGE_TOPICS: KnowledgeTopic[] = [
           'Son las complicaciones asociadas al propio proceso fisiológico del embarazo y el parto:',
         ],
         bullets: [
-          'Hemorrhagia obstétrica: principal causa de muerte materna; puede ocurrir al inicio, durante o después del parto.',
+          'Hemorragia obstétrica: principal causa de muerte materna; puede ocurrir al inicio, durante o después del parto.',
           'Enfermedad hipertensiva del embarazo (preeclampsia y eclampsia): complicaciones vasculares que afectan la madre.',
         ],
       },
@@ -174,6 +174,23 @@ export const KNOWLEDGE_TOPICS: KnowledgeTopic[] = [
     ],
   },
 ]
+
+/** Temas que pertenecen a cada pantalla informativa exclusiva. */
+export const CAUSAS_TOPIC_IDS = ['causas-mortalidad-materna', 'determinantes-salud'] as const
+export const NORMATIVA_TOPIC_IDS = ['nom-007', 'prematuridad-bajo-peso'] as const
+
+export type InfoSectionId = 'causas' | 'normativa'
+
+export function topicSection(topicId: string): InfoSectionId {
+  return (NORMATIVA_TOPIC_IDS as readonly string[]).includes(topicId) ? 'normativa' : 'causas'
+}
+
+export function topicsForSection(section: InfoSectionId): KnowledgeTopic[] {
+  const ids: readonly string[] = section === 'causas' ? CAUSAS_TOPIC_IDS : NORMATIVA_TOPIC_IDS
+  return ids
+    .map((id) => KNOWLEDGE_TOPICS.find((topic) => topic.id === id))
+    .filter((topic): topic is KnowledgeTopic => Boolean(topic))
+}
 
 export interface CarouselFact {
   id: string

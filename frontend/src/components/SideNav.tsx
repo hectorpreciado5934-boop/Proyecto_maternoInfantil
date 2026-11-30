@@ -21,7 +21,7 @@ interface Props {
 }
 
 function Icon({ icon }: { icon: SideIcon }) {
-  const common = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none' as const, 'aria-hidden': true }
+  const common = { width: 21, height: 21, viewBox: '0 0 24 24', fill: 'none' as const, 'aria-hidden': true }
   if (icon === 'home') {
     return (
       <svg {...common}>
@@ -62,7 +62,7 @@ function Icon({ icon }: { icon: SideIcon }) {
 
 export default function SideNav({ active, onNavigate }: Props) {
   return (
-    <aside className="sidebar" aria-label="Navegación lateral">
+    <aside className="sidebar" aria-label="Navegación principal">
       <div className="side-scroll">
         {SIDE_ITEMS.map((item) => {
           const isActive = active === item.key
@@ -72,17 +72,17 @@ export default function SideNav({ active, onNavigate }: Props) {
               type="button"
               className={`side-item ${isActive ? 'active' : ''}`}
               onClick={() => onNavigate(item.key)}
-              aria-current={isActive ? 'true' : undefined}
+              aria-label={item.label}
+              aria-current={isActive ? 'page' : undefined}
+              title={item.label}
             >
               <span className="side-icon">
                 <Icon icon={item.icon} />
               </span>
-              <span className="side-label">{item.label}</span>
             </button>
           )
         })}
       </div>
-      <p className="side-foot">Base oficial INEGI · OMS</p>
     </aside>
   )
 }
