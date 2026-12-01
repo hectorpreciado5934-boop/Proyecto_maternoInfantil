@@ -41,12 +41,6 @@ function sectionFromHash(hash: string): SectionId {
   return 'inicio'
 }
 
-function defaultModeFor(rate: Rate | null): InputMode {
-  if (!rate) return 'inegi'
-  const allInegi = rate.inputs.length > 0 && rate.inputs.every((item) => item.indicator_key)
-  return rate.reference_key || allInegi ? 'inegi' : 'calculadora'
-}
-
 export default function App() {
   const [rates, setRates] = useState<Rate[]>([])
   const [entities, setEntities] = useState<Entity[]>([])
@@ -175,7 +169,10 @@ export default function App() {
     setInputYears({})
     setSeriesError('')
     setLiveStatus('checking')
-    setMode(defaultModeFor(rate))
+  setMode((previousMode) => {
+    if (previousMode === 'calculadora') return 'calculadora'
+    return isConsultable(rate) ? 'inegi' : 'calculadora'
+  })
     setTgfRates(Array(7).fill(''))
   }, [rateId, rate])
 
@@ -699,6 +696,7 @@ export default function App() {
                   rates={calculatorRates}
                   content={INDICATOR_CONTENT}
                   onCalculate={(selectedRateId) => {
+                    setMode('calculadora')
                     setRateId(selectedRateId)
                     goToSection('calculadora')
                   }}
