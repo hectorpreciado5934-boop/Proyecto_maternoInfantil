@@ -11,6 +11,9 @@ const format = (value: number) =>
   new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 }).format(value)
 
 function inputLabel(rate: Rate, key: string): string {
+  if (rate.id === 'mortalidad_materna' && key === 'numerator') {
+    return 'Defunciones maternas (estimadas)'
+  }
   const direct = rate.inputs.find((item) => item.key === key)
   if (direct) return direct.label
   if (key === 'numerator') return rate.inputs[0]?.label ?? 'Numerador'
@@ -64,6 +67,7 @@ export default function ResultCard({ result, rate, official = false, entityName 
           <strong>{format(result.computed)}</strong>
         </p>
       )}
+      {rate.notes && <p className="muted small notas">{rate.notes}</p>}
     </section>
   )
 }

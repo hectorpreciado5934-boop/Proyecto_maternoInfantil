@@ -57,6 +57,7 @@ export default function App() {
   const [numerator, setNumerator] = useState('')
   const [denominator, setDenominator] = useState('')
   const [value, setValue] = useState('')
+  const [tgfRates, setTgfRates] = useState<string[]>(Array(7).fill(''))
   const [series, setSeries] = useState<Series | null>(null)
   const [inputYears, setInputYears] = useState<Record<string, string[]>>({})
   const [result, setResult] = useState<CalculationResult | null>(null)
@@ -120,6 +121,9 @@ export default function App() {
     () => rates.filter((item) => CALCULATOR_RATE_IDS.includes(item.id)),
     [rates],
   )
+  const isConsultable = (rate: Rate | null) =>
+    Boolean(rate && (rate.reference_key || (rate.inputs.length > 0 && rate.inputs.every((item) => item.indicator_key))))
+  const consultaRates = calculatorRates.filter((item) => isConsultable(item))
   const chartKey =
     rate?.chart_key ??
     rate?.reference_key ??
@@ -141,9 +145,18 @@ export default function App() {
     const lists = keys
       .map((key) => inputYears[key])
       .filter((list): list is string[] => Boolean(list))
-    const source = lists.length > 0 ? lists[0] : (series?.observations ?? []).map((item) => item.year)
-    if (source.length === 0) return []
-    return [...new Set(source)].sort((a, b) => b.localeCompare(a))
+    if (lists.length === 0) {
+      return [...new Set(series?.observations.map((item) => item.year) ?? [])].sort((a, b) =>
+        b.localeCompare(a),
+      )
+    }
+    let common = new Set(lists[0])
+    for (const list of lists.slice(1)) {
+      const next = new Set(list)
+      common = new Set([...common].filter((year) => next.has(year)))
+    }
+    const values = common.size > 0 ? [...common] : lists[0]
+    return [...new Set(values)].sort((a, b) => b.localeCompare(a))
   }, [rate, inputYears, series])
   const normativaTopics = useMemo<KnowledgeTopic[]>(() => {
     const topics = NORMATIVA_TOPIC_IDS.map(
@@ -163,6 +176,7 @@ export default function App() {
     setSeriesError('')
     setLiveStatus('checking')
     setMode(defaultModeFor(rate))
+    setTgfRates(Array(7).fill(''))
   }, [rateId, rate])
 
   const loadSeries = useCallback(
@@ -238,12 +252,27 @@ export default function App() {
     }
   }, [calculatorRates, indicatorRateId])
 
-  // En el modo "Consulta INEGI" se consulta el resultado oficial al cargar la tasa.
+  // Limpiar el resultado al cambiar de modo (evita estado residual).
+  useEffect(() => {
+    setResult(null)
+    setError('')
+  }, [mode])
+
+  // En "Consulta INEGI" solo se pueden consultar tasas con soporte de API.
+  useEffect(() => {
+    if (mode !== 'inegi') return
+    if (consultaRates.length === 0) return
+    if (!consultaRates.some((item) => item.id === rateId)) {
+      setRateId(consultaRates[0].id)
+    }
+  }, [mode, consultaRates, rateId])
+
+  // En el modo "Consulta INEGI" se consulta el resultado oficial automáticamente.
   useEffect(() => {
     if (mode !== 'inegi' || !rate) return
     void calculate(true)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rate, mode])
+  }, [rate, mode, entity, year])
 
   async function calculate(forceInegi = false) {
     if (!rate) return
@@ -251,6 +280,45 @@ export default function App() {
     setError('')
     setResult(null)
     try {
+      // Tasa global de fecundidad: cálculo real con 7 grupos quinquenales.
+      if (mode === 'calculadora' && rate.id === 'fecundidad_global') {
+        const parsed = tgfRates.map((raw) => number(raw))
+        if (parsed.some((value) => value === null)) {
+          setError('Captura las 7 tasas específicas por edad para calcular la TGF.')
+          return
+        }
+        const values = parsed as number[]
+        const sum = values.reduce((accumulator, current) => accumulator + current, 0)
+        const tgf = (5 * sum) / 1000
+        const groups = ['15–19', '20–24', '25–29', '30–34', '35–39', '40–44', '45–49']
+        const inputs: Record<string, number> = {}
+        groups.forEach((group, index) => {
+          inputs[`Tasa ${group}`] = values[index]
+        })
+        setResult({
+          rate_id: rate.id,
+          entity,
+          year: null,
+          computed: tgf,
+          magnitude: rate.magnitude,
+          unit: rate.unit,
+          formula: rate.formula,
+          input_source: 'user',
+          inputs,
+          reference: { available: false, year: null, value: null, series: [], source: null },
+          comparison: {
+            available: false,
+            difference: null,
+            percent_difference: null,
+            relation: null,
+            reference_year: null,
+            source: null,
+          },
+          interpretation: 'Cálculo a partir de las tasas específicas por grupo de edad.',
+        })
+        return
+      }
+
       const useInegi = forceInegi || mode === 'inegi'
       const numeratorValue = number(numerator)
       const denominatorValue = number(denominator)
@@ -424,7 +492,7 @@ export default function App() {
                   <label>
                     <span className="label">Tasa epidemiológica</span>
                     <select value={rateId} onChange={(event) => setRateId(event.target.value)}>
-                      {calculatorRates.map((item) => (
+                      {(mode === 'inegi' ? consultaRates : calculatorRates).map((item) => (
                         <option key={item.id} value={item.id}>
                           {item.name}
                         </option>
@@ -458,7 +526,30 @@ export default function App() {
                     </div>
                   )}
 
-                  {mode === 'calculadora' && rate && rate.inputs.length > 0 && (
+                  {mode === 'calculadora' && rate && rate.id === 'fecundidad_global' && (
+                    <div className="row" style={{ flexWrap: 'wrap' }}>
+                      {['15–19', '20–24', '25–29', '30–34', '35–39', '40–44', '45–49'].map((group, index) => (
+                        <label key={group} style={{ minWidth: 150 }}>
+                          <span className="label">{`Tasa ${group} (por 1,000 mujeres)`}</span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={tgfRates[index]}
+                            onChange={(event) => {
+                              const next = [...tgfRates]
+                              next[index] = event.target.value
+                              setTgfRates(next)
+                            }}
+                            placeholder="0"
+                          />
+                          <span className="help">Ingresa el conteo observado.</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+
+                  {mode === 'calculadora' && rate && rate.id !== 'fecundidad_global' && rate.inputs.length > 0 && (
                     <div className="row">
                       {rate.inputs.map((input) => (
                         <label key={input.key}>
@@ -475,13 +566,13 @@ export default function App() {
                             }
                             placeholder="0"
                           />
-                          <span className="help">{input.help}</span>
+                          <span className="help">Ingresa el conteo observado.</span>
                         </label>
                       ))}
                     </div>
                   )}
 
-                  {mode === 'calculadora' && rate && rate.inputs.length === 0 && rate.reference_key && (
+                  {mode === 'calculadora' && rate && rate.id !== 'fecundidad_global' && rate.inputs.length === 0 && rate.reference_key && (
                     <label>
                       <span className="label">Valor de la tasa ({rate.unit})</span>
                       <input
@@ -492,7 +583,7 @@ export default function App() {
                         onChange={(event) => setValue(event.target.value)}
                         placeholder="0"
                       />
-                      <span className="help">Captura el valor de la tasa que deseas calcular.</span>
+                      <span className="help">Ingresa el conteo observado.</span>
                     </label>
                   )}
 

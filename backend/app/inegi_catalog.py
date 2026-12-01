@@ -202,7 +202,9 @@ RATES: tuple[RateDefinition, ...] = (
         reference_key="tmi_published",
         notes=(
             "El valor de referencia del CNI usa defunciones ajustadas y nacidos vivos del SINAC; "
-            "por eso puede diferir del cálculo con registros administrativos del INEGI."
+            "por eso puede diferir del cálculo con registros administrativos del INEGI. El cálculo "
+            "con registros usa nacimientos registrados, mientras que la serie de referencia del INEGI "
+            "usa nacidos vivos estimados corregidos por subregistro."
         ),
         sources=(SOURCE_LINKS["mortalidad"], SOURCE_LINKS["natalidad"], SOURCE_LINKS["cni_tmi"]),
     ),

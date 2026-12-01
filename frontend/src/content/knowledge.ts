@@ -123,7 +123,7 @@ export const INDICATOR_CONTENT: IndicatorContent[] = [
     rateId: 'mortalidad_niñez',
     definition: 'Muertes de personas menores de 5 años por cada 1 000 nacidos vivos.',
     causes: [
-      'Mortalidad neonatal e infantil (menores de 1 año).',
+      'Complicaciones perinatales y prematuridad.',
       'Desnutrición y enfermedades infecciosas en menores de 5 años.',
       'Condiciones no transmisibles y accidentes.',
     ],

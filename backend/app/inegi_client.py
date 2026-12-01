@@ -153,7 +153,7 @@ class INEGIClient:
         observations = [
             Observation(
                 year=item.year,
-                value=item.value * births_by_year[item.year] / 100000,
+                value=round(item.value * births_by_year[item.year] / 100000),
             )
             for item in ratio.observations
             if item.year in births_by_year and births_by_year[item.year] > 0

@@ -1,4 +1,3 @@
-import { ODS_OBJECTIVES } from '../content/knowledge'
 
 interface Props {
   mortalityRate: number
@@ -38,7 +37,6 @@ function MetricIcon({ icon }: { icon: 'heart' | 'baby' | 'target' }) {
 }
 
 export default function QuickMetrics({ mortalityRate, births, birthsYear }: Props) {
-  const objectives = ODS_OBJECTIVES.slice(0, 1)
   const metrics = [
     {
       icon: 'heart' as const,
@@ -56,10 +54,10 @@ export default function QuickMetrics({ mortalityRate, births, birthsYear }: Prop
     },
     {
       icon: 'target' as const,
-      label: `Meta ${objectives[0]?.code ?? 'ODS'}`,
-      value: objectives[0]?.code ?? '3.2',
-      unit: objectives[0]?.label ?? 'Objetivo de desarrollo sostenible',
-      note: objectives[0]?.description ?? '',
+      label: 'Meta ODS 3.2 (2030)',
+      value: '≤ 12 / 25',
+      unit: 'por 1,000 nacidos vivos',
+      note: '≤ 12 neonatal y ≤ 25 en < 5 años por 1,000 nacidos vivos',
     },
   ]
 
