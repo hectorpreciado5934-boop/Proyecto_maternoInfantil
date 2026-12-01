@@ -1435,7 +1435,7 @@ select option {
 }
 
 .flip-card-front {
-  background: rgba(255, 255, 255, 0.9);
+  background: #FBFBF9;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.8);
@@ -1481,11 +1481,12 @@ select option {
 }
 
 .flip-card-back {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.6));
+  background: #FBFBF9;
   border: 1px solid rgba(255, 255, 255, 0.8);
   box-shadow: 0 10px 30px rgba(30, 30, 30, 0.08);
   transform: rotateY(180deg);
   overflow-y: auto;
+  padding: 24px;
   gap: 8px;
 }
 
