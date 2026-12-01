@@ -18,6 +18,8 @@ export const SIDE_ITEMS: SideItem[] = [
 interface Props {
   active: SideKey
   onNavigate: (key: SideKey) => void
+  open?: boolean
+  onClose?: () => void
 }
 
 function Icon({ icon }: { icon: SideIcon }) {
@@ -89,14 +91,19 @@ function HeartIcon() {
   )
 }
 
-export default function SideNav({ active, onNavigate }: Props) {
+export default function SideNav({ active, onNavigate, open = true, onClose }: Props) {
   const activeIndex = Math.max(
     0,
     SIDE_ITEMS.findIndex((item) => item.key === active),
   )
 
   return (
-    <aside className="sidebar" aria-label="Navegación principal">
+    <aside className={`sidebar ${open ? '' : 'closed'}`} aria-label="Navegación principal">
+      <button type="button" className="side-close" onClick={onClose} aria-label="Cerrar menú lateral">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      </button>
       <button
         type="button"
         className="side-brand"
