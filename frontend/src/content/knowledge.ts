@@ -33,80 +33,137 @@ export const ODS_OBJECTIVES = [
   },
 ]
 
-export const KNOWLEDGE_TOPICS: KnowledgeTopic[] = [
+export interface IndicatorContent {
+  rateId: string
+  definition: string
+  causes: string[]
+  socialFactors: string[]
+}
+
+export const INDICATOR_CONTENT: IndicatorContent[] = [
   {
-    id: 'causas-mortalidad-materna',
-    title: 'Causas principales de mortalidad materna (INEGI)',
-    shortTitle: 'Causas de la muerte materna',
-    icon: 'causes',
-    blocks: [
-      {
-        paragraphs: [
-          'La mortalidad materna se refiere a la muerte de una mujer por complicaciones del embarazo, parto o puerperio, durante el proceso reproductivo. El INEGI la expone a través de la razón de mortalidad materna, calculada como defunciones maternas por cada 100 000 nacidos vivos, y que en México alcanzó 38.2 muertes por cada 100 000 nacidos vivos en 2022.',
-        ],
-      },
-      {
-        heading: 'Causas obstétricas directas',
-        paragraphs: [
-          'Son las complicaciones asociadas al propio proceso fisiológico del embarazo y el parto:',
-        ],
-        bullets: [
-          'Hemorragia obstétrica: principal causa de muerte materna; puede ocurrir al inicio, durante o después del parto.',
-          'Enfermedad hipertensiva del embarazo (preeclampsia y eclampsia): complicaciones vasculares que afectan la madre.',
-        ],
-      },
-      {
-        heading: 'Complicaciones del puerperio',
-        paragraphs: [
-          'Aproximadamente la segunda parte de las muertes maternas ocurre en el puerperio, por complicaciones no evitables en el manejo clínico:',
-        ],
-        bullets: [
-          'Aborto: causa obstétrica y ginecológica que pone en riesgo la vida materna.',
-          'Complicaciones del puerperio (sepsis, hemorragias postparto): infecciones y hemorragias tras el parto.',
-        ],
-      },
-      {
-        heading: 'Causas directas vs. indirectas',
-        paragraphs: [
-          'La clasificación obstétrica permite diferenciar las complicaciones directas (relacionadas con el embarazo y parto) de las indirectas (no obstétricas, como cardiopatías o trastornos metabólicos de base). Ambas configuran el perfil de riesgo materno.',
-        ],
-        callout:
-          'En México, la razón de mortalidad materna calculada por el INEGI (38.2 por 100 000 nacidos vivos en 2022) se deriva de la búsqueda intencionada de muertes maternas y de la reclasificación de las causas, por lo que puede diferir del conteo administrativo directo.',
-      },
+    rateId: 'mortalidad_infantil',
+    definition:
+      'Defunciones de niñas y niños menores de un año por cada 1 000 nacidos vivos registrados en el año de referencia.',
+    causes: [
+      'Prematuridad y bajo peso al nacer.',
+      'Asfixia perinatal y complicaciones del parto.',
+      'Infecciones neonatales y del tracto respiratorio o intestinal.',
+      'Retrasos en la atención del recién nacido en contextos de riesgo.',
+    ],
+    socialFactors: [
+      'Acceso a atención obstétrica y neonatal oportuna.',
+      'Control prenatal temprano y completo.',
+      'Nivel socioeconómico y ruralidad.',
+      'Recursos de salud neonatal en el primer nivel de atención.',
     ],
   },
   {
-    id: 'determinantes-salud',
-    title: 'Determinantes sociales de la salud (OMS)',
-    shortTitle: 'Determinantes sociales',
-    icon: 'determinants',
+    rateId: 'mortalidad_materna',
+    definition:
+      'Defunciones de mujeres por complicaciones del embarazo, parto o puerperio, por cada 100 000 nacidos vivos.',
+    causes: [
+      'Hemorragia obstétrica (principal causa de muerte materna).',
+      'Hipertensión arterial del embarazo: preeclampsia y eclampsia.',
+      'Complicaciones del puerperio (sepsis, hemorragia postparto).',
+      'Aborto como causa obstétrica y ginecológica.',
+    ],
+    socialFactors: [
+      'Acceso a atención obstétrica calificada.',
+      'Control prenatal y preparación para el parto.',
+      'Nivel socioeconómico y educación materna.',
+      'Ruralidad y distancia a servicios de salud.',
+    ],
+  },
+  {
+    rateId: 'natalidad',
+    definition: 'Nacimientos registrados por cada 1 000 habitantes de la población.',
+    causes: [
+      'Fecundidad de la población.',
+      'Uso de anticonceptivos y planificación familiar.',
+      'Edad de la madre y condiciones reproductivas.',
+    ],
+    socialFactors: [
+      'Acceso a servicios de planificación familiar.',
+      'Nivel socioeconómico y educación.',
+      'Ruralidad y acceso a atención ginecológica.',
+    ],
+  },
+  {
+    rateId: 'fecundidad_global',
+    definition:
+      'Número promedio de hijas e hijos que tendría una mujer durante su vida reproductiva (15 a 49 años).',
+    causes: [
+      'Fecundidad por grupos de edad.',
+      'Fertilidad temprana y uso de anticonceptivos.',
+    ],
+    socialFactors: [
+      'Educación y acceso a planificación familiar.',
+      'Nivel socioeconómico.',
+      'Equidad de género y salud sexual y reproductiva.',
+    ],
+  },
+  {
+    rateId: 'mortalidad_neonatal',
+    definition:
+      'Muertes de recién nacidos durante los primeros 0 a 28 días de vida por cada 1 000 nacidos vivos.',
+    causes: [
+      'Complicaciones de la prematurez.',
+      'Asfixia perinatal.',
+      'Infecciones neonatales.',
+      'Dificultades respiratorias del recién nacido.',
+    ],
+    socialFactors: [
+      'Atención obstétrica de urgencia.',
+      'Control prenatal.',
+      'Recursos de salud neonatal (atención neonatal).',
+    ],
+  },
+  {
+    rateId: 'mortalidad_niñez',
+    definition: 'Muertes de personas menores de 5 años por cada 1 000 nacidos vivos.',
+    causes: [
+      'Mortalidad neonatal e infantil (menores de 1 año).',
+      'Desnutrición y enfermedades infecciosas en menores de 5 años.',
+      'Condiciones no transmisibles y accidentes.',
+    ],
+    socialFactors: [
+      'Acceso a atención primaria.',
+      'Nivel socioeconómico y nutrición.',
+      'Ruralidad.',
+    ],
+  },
+]
+
+export const KNOWLEDGE_TOPICS: KnowledgeTopic[] = [
+  {
+    id: 'nom-007',
+    title: 'NOM-007-SSA2-2016 · Atención de la mujer durante el embarazo, parto y puerperio',
+    shortTitle: 'NOM-007 y conceptos clave',
+    icon: 'norm',
     blocks: [
       {
+        heading: 'Definiciones básicas',
         paragraphs: [
-          'La Organización Mundial de la Salud señala que la salud materno-infantil no depende únicamente de la atención sanitaria: está determinada por una combinación de determinantes estructurales y de factores intermedios que median las condiciones de vida.',
+          'La Norma Oficial Mexicana NOM-007-SSA2-2016 establece las definiciones para la atención de la mujer durante el embarazo, parto y puerperio, así como de la persona recién nacida: embarazo, parto, puerperio, muerte materna y nacido vivo.',
         ],
       },
       {
-        heading: 'Factores estructurales',
-        bullets: [
-          'Pobreza y desigualdad de ingresos en la población.',
-          'Acceso limitado y/o insuficiente a servicios de salud y medicamentos.',
-          'Recursos y capacidad instalada insuficientes en los sistemas de salud.',
-        ],
-      },
-      {
-        heading: 'Factores intermedios',
-        bullets: [
-          'Nivel socioeconómico de la madre.',
-          'Acceso a servicios de salud (proximidad, calidad y calidez de atención).',
-          'Educación materna y nivel de conocimientos sobre salud sexual y reproductiva.',
-          'Entorno rural o urbano.',
-          'Equidad de género en el reconocimiento del cuidado.',
-        ],
-      },
-      {
+        heading: 'Esquema de controles prenatales',
         paragraphs: [
-          'Los determinantes sociales explican por qué las tasas de mortalidad materna e infantil se concentran en contextos de vulnerabilidad y por qué las intervenciones de salud pública deben acompañarse de políticas de equidad.',
+          'La norma contempla un esquema de controles prenatales mínimos de cinco consultas, con un objetivo de alcanzar ocho controles en el periodo ideal, iniciando el primer control en el primer trimestre de gestación.',
+        ],
+      },
+      {
+        heading: 'Atención integral y enfoque preventivo',
+        paragraphs: [
+          'La conformación del expediente clínico y la atención integral se sustentan en un enfoque preventivo: identificación temprana de factores de riesgo, tamizaje, educación prenatal y atención humanizada durante el puerperio y el recién nacido.',
+        ],
+        bullets: [
+          'Atención del embarazo: control prenatal completo y oportuno.',
+          'Atención del parto: manejo del trabajo de parto y parto humanizado.',
+          'Atención del puerperio: vigilancia de complicaciones maternas.',
+          'Atención del recién nacido: reconocimiento del nacido vivo y cuidados neonatales.',
         ],
       },
     ],
@@ -141,56 +198,11 @@ export const KNOWLEDGE_TOPICS: KnowledgeTopic[] = [
       },
     ],
   },
-  {
-    id: 'nom-007',
-    title: 'NOM-007-SSA2-2016 · Atención de la mujer durante el embarazo, parto y puerperio',
-    shortTitle: 'NOM-007 y conceptos clave',
-    icon: 'norm',
-    blocks: [
-      {
-        heading: 'Definiciones básicas',
-        paragraphs: [
-          'La Norma Oficial Mexicana NOM-007-SSA2-2016 establece las definiciones para la atención de la mujer durante el embarazo, parto y puerperio, así como de la persona recién nacida: embarazo, parto, puerperio, muerte materna y nacido vivo.',
-        ],
-      },
-      {
-        heading: 'Esquema de controles prenatales',
-        paragraphs: [
-          'La norma contempla un esquema de controles prenatales mínimos de cinco consultas, con un objetivo de alcanzar ocho controles en el periodo ideal, iniciando el primer control en el primer trimestre de gestación.',
-        ],
-      },
-      {
-        heading: 'Atención integral y enfoque preventivo',
-        paragraphs: [
-          'La conformación del expediente clínico y la atención integral se sustentan en un enfoque preventivo: identificación temprana de factores de riesgo, tamizaje, educación prenatal y atención humanizada durante el puerperio y el recién nacido.',
-        ],
-        bullets: [
-          'Atención del embarazo: control prenatal completo y oportuno.',
-          'Atención del parto: manejo del trabajo de parto y parto humanizado.',
-          'Atención del puerperio: vigilancia de complicaciones maternas.',
-          'Atención del recién nacido: reconocimiento del nacido vivo y cuidados neonatales.',
-        ],
-      },
-    ],
-  },
 ]
 
-/** Temas que pertenecen a cada pantalla informativa exclusiva. */
-export const CAUSAS_TOPIC_IDS = ['causas-mortalidad-materna', 'determinantes-salud'] as const
 export const NORMATIVA_TOPIC_IDS = ['nom-007', 'prematuridad-bajo-peso'] as const
 
 export type InfoSectionId = 'causas' | 'normativa'
-
-export function topicSection(topicId: string): InfoSectionId {
-  return (NORMATIVA_TOPIC_IDS as readonly string[]).includes(topicId) ? 'normativa' : 'causas'
-}
-
-export function topicsForSection(section: InfoSectionId): KnowledgeTopic[] {
-  const ids: readonly string[] = section === 'causas' ? CAUSAS_TOPIC_IDS : NORMATIVA_TOPIC_IDS
-  return ids
-    .map((id) => KNOWLEDGE_TOPICS.find((topic) => topic.id === id))
-    .filter((topic): topic is KnowledgeTopic => Boolean(topic))
-}
 
 export interface CarouselFact {
   id: string

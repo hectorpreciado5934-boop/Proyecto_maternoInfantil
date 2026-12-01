@@ -666,7 +666,7 @@ button:disabled {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(300px, 0.9fr) minmax(360px, 1.1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
@@ -733,27 +733,6 @@ select option {
   gap: 12px;
 }
 
-.description,
-.interpretation {
-  background: rgba(30, 30, 30, 0.05);
-  border-left: 3px solid var(--clay);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin: 6px 0 14px;
-  color: var(--ink-soft);
-  font-size: 0.86rem;
-}
-
-.formula-line {
-  background: rgba(30, 30, 30, 0.05);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px;
-  margin: 0 0 14px;
-  font-weight: 600;
-  font-size: 0.88rem;
-}
-
 .mode-switch {
   display: flex;
   gap: 4px;
@@ -780,27 +759,6 @@ select option {
   background: var(--ink);
   color: var(--cream);
   box-shadow: 0 6px 16px rgba(30, 30, 30, 0.25);
-}
-
-.preview,
-.reference-box {
-  background: rgba(30, 30, 30, 0.05);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 12px;
-}
-
-.preview-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px 0;
-  border-bottom: 1px dashed rgba(30, 30, 30, 0.12);
-}
-
-.preview-row:last-child {
-  border-bottom: 0;
 }
 
 .help,
@@ -873,6 +831,16 @@ select option {
   color: var(--ink);
 }
 
+.badge.official {
+  background: rgba(47, 143, 91, 0.12);
+  color: #2f6b4f;
+}
+
+.badge.custom {
+  background: var(--clay-soft);
+  color: var(--clay);
+}
+
 .result-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -889,15 +857,6 @@ select option {
   margin: 6px 0 0;
   padding-left: 18px;
   font-size: 0.82rem;
-}
-
-.reference-box p {
-  margin: 5px 0;
-}
-
-.interpretation {
-  margin-bottom: 8px;
-  font-weight: 500;
 }
 
 .notas {
@@ -1068,6 +1027,15 @@ select option {
   gap: 10px 16px;
 }
 
+.info-blocks.indicator-blocks {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.indicator-select {
+  max-width: 460px;
+  margin-bottom: 16px;
+}
+
 .info-block {
   background: rgba(255, 255, 255, 0.42);
   border: 1px solid var(--line);
@@ -1213,10 +1181,6 @@ select option {
     padding: 0 2px 12px;
   }
 
-  .layout {
-    grid-template-columns: 1fr;
-  }
-
   .view-inicio {
     height: auto;
     grid-template-rows: auto auto;
@@ -1224,6 +1188,10 @@ select option {
 
   .hero {
     padding: 26px 22px;
+  }
+
+  .info-blocks.indicator-blocks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .info-blocks {
@@ -1279,6 +1247,10 @@ select option {
   }
 
   .result-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .info-blocks.indicator-blocks {
     grid-template-columns: 1fr;
   }
 
