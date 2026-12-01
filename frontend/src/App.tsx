@@ -69,7 +69,7 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<SectionId>(() => sectionFromHash(window.location.hash))
   const [knowledgeTopic, setKnowledgeTopic] = useState<string>(NORMATIVA_TOPIC_IDS[0])
   const [indicatorRateId, setIndicatorRateId] = useState<string>(CALCULATOR_RATE_IDS[0])
-  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches)
+  const [sidebarOpen, setSidebarOpen] = useState(true)
 
   useEffect(() => {
     const syncFromHash = () => {
@@ -359,13 +359,35 @@ export default function App() {
           open={sidebarOpen}
           onNavigate={(key) => {
             goToSection(key)
-            if (window.matchMedia('(max-width: 767px)').matches) {
+            if (window.matchMedia('(max-width: 980px)').matches) {
               setSidebarOpen(false)
             }
           }}
           onClose={() => setSidebarOpen(false)}
-          onToggle={() => setSidebarOpen((open) => !open)}
         />
+
+        <button
+          type="button"
+          className="sidebar-toggle"
+          onClick={() => setSidebarOpen((open) => !open)}
+          aria-label={sidebarOpen ? 'Ocultar menú lateral' : 'Mostrar menú lateral'}
+          aria-expanded={sidebarOpen}
+        >
+          {sidebarOpen ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M4 6h16M4 12h16M4 18h16"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
+        </button>
 
         <div className="content">
           {activeSection === 'inicio' && (
