@@ -230,7 +230,7 @@ export default function App() {
     }
     void Promise.all(
       inegiInputs.map((input) =>
-        api.series(input.indicator_key, entity).then((item) => ({ key: input.key, item })),
+        api.series(input.indicator_key, entity).then((item) => ({ key: input.indicator_key, item })),
       ),
     )
       .then((results) => {
@@ -385,7 +385,7 @@ export default function App() {
     inegiInputs.forEach((input, index) => {
       const item = results[index]
       if (!item) return
-      yearsByKey[input.key] = item.observations.map((observation) => observation.year)
+      yearsByKey[input.indicator_key] = item.observations.map((observation) => observation.year)
     })
     setInputYears(yearsByKey)
   }
@@ -698,8 +698,10 @@ export default function App() {
                 <IndicatorExplorer
                   rates={calculatorRates}
                   content={INDICATOR_CONTENT}
-                  selectedRateId={indicatorRateId}
-                  onRateChange={setIndicatorRateId}
+                  onCalculate={(selectedRateId) => {
+                    setRateId(selectedRateId)
+                    goToSection('calculadora')
+                  }}
                 />
               ) : (
                 <InfoSection

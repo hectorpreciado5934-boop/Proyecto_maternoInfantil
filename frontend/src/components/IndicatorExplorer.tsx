@@ -1,21 +1,24 @@
+import { useState } from 'react'
 import type { Rate } from '../api'
 import type { IndicatorContent } from '../content/knowledge'
 
 interface Props {
   rates: Rate[]
   content: IndicatorContent[]
-  selectedRateId: string
-  onRateChange: (rateId: string) => void
+  onCalculate?: (rateId: string) => void
 }
 
-export default function IndicatorExplorer({
-  rates,
-  content,
-  selectedRateId,
-  onRateChange,
-}: Props) {
-  const selected = rates.find((item) => item.id === selectedRateId) ?? rates[0] ?? null
-  const entry = content.find((item) => item.rateId === selected?.id) ?? null
+const ICONS: Record<string, string> = {
+  mortalidad_infantil: '👶',
+  mortalidad_materna: '❤️',
+  natalidad: '📊',
+  fecundidad_global: '🌱',
+  mortalidad_neonatal: '🍼',
+  mortalidad_niñez: '🧒',
+}
+
+export default function IndicatorExplorer({ rates, content, onCalculate }: Props) {
+  const [flippedIndex, setFlippedIndex] = useState<number | null>(null)
 
   return (
     <section className="card info-section" aria-labelledby="conocimiento-title">
@@ -23,48 +26,77 @@ export default function IndicatorExplorer({
         <p className="eyebrow">Sección 02A · Causas y determinantes</p>
         <h2 id="conocimiento-title">Causas y determinantes de la salud materno-infantil</h2>
         <p className="muted">
-          Qué es cada indicador, cuáles son sus causas principales y qué factores sociales influyen en
-          su evolución.
+          Explora cada indicador: qué es, cuáles son sus causas principales y qué factores sociales
+          influyen. Haz clic en una tarjeta para ver el detalle.
         </p>
       </div>
 
-      <label className="indicator-select">
-        <span className="label">Tasa epidemiológica</span>
-        <select value={selected?.id ?? ''} onChange={(event) => onRateChange(event.target.value)}>
-          {rates.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      {selected && entry ? (
-        <div className="info-blocks indicator-blocks">
-          <div className="info-block">
-            <h4>¿Qué es?</h4>
-            <p>{entry.definition}</p>
-          </div>
-          <div className="info-block">
-            <h4>Causas principales</h4>
-            <ul>
-              {entry.causes.map((cause) => (
-                <li key={cause}>{cause}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="info-block">
-            <h4>Factores sociales</h4>
-            <ul>
-              {entry.socialFactors.map((factor) => (
-                <li key={factor}>{factor}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      ) : (
-        <p className="muted">Selecciona una tasa para revisar su información.</p>
-      )}
+      <div className="flip-grid">
+        {rates.map((rate, index) => {
+          const entry = content.find((item) => item.rateId === rate.id)
+          const flipped = flippedIndex === index
+          return (
+            <div
+              key={rate.id}
+              className={`flip-card ${flipped ? 'flipped' : ''}`}
+              onClick={() => setFlippedIndex(flipped ? null : index)}
+            >
+              <div className="flip-card-inner">
+                <div className="flip-card-front">
+                  <span className="flip-icon" aria-hidden="true">
+                    {ICONS[rate.id] ?? '📌'}
+                  </span>
+                  <h3 className="flip-title">{rate.name}</h3>
+                  <p className="flip-pop">{entry?.populationLabel ?? 'Población de referencia'}</p>
+                  <span className="flip-hint" aria-hidden="true">
+                    ↺
+                  </span>
+                </div>
+                <div className="flip-card-back">
+                  <h3 className="flip-back-title">{rate.name}</h3>
+                  {entry?.populationLabel && (
+                    <p className="flip-back-subtitle">{entry.populationLabel}</p>
+                  )}
+                  {entry && (
+                    <>
+                      <div className="flip-section">
+                        <h4>¿Qué es?</h4>
+                        <p>{entry.definition}</p>
+                      </div>
+                      <div className="flip-section">
+                        <h4>Causas principales</h4>
+                        <ul>
+                          {entry.causes.map((cause) => (
+                            <li key={cause}>{cause}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="flip-section">
+                        <h4>Factores sociales</h4>
+                        <ul>
+                          {entry.socialFactors.map((factor) => (
+                            <li key={factor}>{factor}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="flip-cta"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onCalculate?.(rate.id)
+                    }}
+                  >
+                    Calcular Tasa →
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
     </section>
   )
 }

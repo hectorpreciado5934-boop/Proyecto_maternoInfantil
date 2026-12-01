@@ -35,6 +35,7 @@ export const ODS_OBJECTIVES = [
 
 export interface IndicatorContent {
   rateId: string
+  populationLabel: string
   definition: string
   causes: string[]
   socialFactors: string[]
@@ -43,6 +44,7 @@ export interface IndicatorContent {
 export const INDICATOR_CONTENT: IndicatorContent[] = [
   {
     rateId: 'mortalidad_infantil',
+    populationLabel: 'Menores de 1 año',
     definition:
       'Defunciones de niñas y niños menores de un año por cada 1 000 nacidos vivos registrados en el año de referencia.',
     causes: [
@@ -60,6 +62,7 @@ export const INDICATOR_CONTENT: IndicatorContent[] = [
   },
   {
     rateId: 'mortalidad_materna',
+    populationLabel: 'Mujeres en embarazo, parto y puerperio',
     definition:
       'Defunciones de mujeres por complicaciones del embarazo, parto o puerperio, por cada 100 000 nacidos vivos.',
     causes: [
@@ -77,6 +80,7 @@ export const INDICATOR_CONTENT: IndicatorContent[] = [
   },
   {
     rateId: 'natalidad',
+    populationLabel: 'Población general',
     definition: 'Nacimientos registrados por cada 1 000 habitantes de la población.',
     causes: [
       'Fecundidad de la población.',
@@ -91,6 +95,7 @@ export const INDICATOR_CONTENT: IndicatorContent[] = [
   },
   {
     rateId: 'fecundidad_global',
+    populationLabel: 'Mujeres de 15 a 49 años',
     definition:
       'Número promedio de hijas e hijos que tendría una mujer durante su vida reproductiva (15 a 49 años).',
     causes: [
@@ -105,6 +110,7 @@ export const INDICATOR_CONTENT: IndicatorContent[] = [
   },
   {
     rateId: 'mortalidad_neonatal',
+    populationLabel: 'Recién nacidos (0 a 28 días)',
     definition:
       'Muertes de recién nacidos durante los primeros 0 a 28 días de vida por cada 1 000 nacidos vivos.',
     causes: [
@@ -121,6 +127,7 @@ export const INDICATOR_CONTENT: IndicatorContent[] = [
   },
   {
     rateId: 'mortalidad_niñez',
+    populationLabel: 'Menores de 5 años',
     definition: 'Muertes de personas menores de 5 años por cada 1 000 nacidos vivos.',
     causes: [
       'Complicaciones perinatales y prematuridad.',
